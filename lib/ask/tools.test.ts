@@ -406,6 +406,19 @@ describe('the tool definitions', () => {
     }
   });
 
+  it('name the openable tables once, in open_row’s enum, not again as prose (dash-quality backlog items 1, 6)', () => {
+    const openRow = ASK_TOOLS.find((t) => t.name === 'open_row')!;
+    const table = (openRow.input_schema.properties as Record<string, { enum?: string[] }>).table;
+    // The enum still carries every openable table, so the model loses no capability.
+    expect([...(table.enum ?? [])].sort()).toEqual(OPENABLE.map((s) => s.table).sort());
+    // The description no longer repeats each table's "holds" sentence, which
+    // list_rows and table_info already carry: it points there instead. It was
+    // ~8,000 characters with the catalogue embedded.
+    expect(openRow.description!.length).toBeLessThan(1000);
+    expect(openRow.description).not.toContain(OPENABLE[0].holds);
+    expect(openRow.description).toMatch(/list_rows|table_info/);
+  });
+
   it('refuse a tool that does not exist, and a workspace that is off', async () => {
     const ctx = context({}, { enabledModules: ['shopping'] });
     expect(await executeAskTool('run_sql', {}, ctx)).toEqual({

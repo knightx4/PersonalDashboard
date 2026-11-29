@@ -246,7 +246,16 @@ when you see a cause of failure that one fix will not remove.
    `partial` outcomes. Audit of 21 October 2026, still open:
    - The tool list a client loads is 109 tools, about 40,000 tokens: the
      catalogue of tables is repeated in list_rows, open_row, query_rows and
-     table_info (`lib/ask/tools.ts`). Name it once.
+     table_info (`lib/ask/tools.ts`). Name it once. Done 29 November for
+     open_row: its description listed all 57 openable tables with a `holds`
+     sentence each (6,246 characters, duplicating list_rows), though the model
+     always has the table from a prior result and the openable tables are in
+     its enum. The prose is gone; the enum stays, and the description points
+     to list_rows and table_info for what each holds (~1,700 tokens off every
+     Ask prompt and every connector tool list). Left: list_rows keeps the full
+     catalogue by design (the model picks among 96 tables by what they hold),
+     and the table-name enum still repeats in list_rows, query_rows and
+     table_info, where each tool's schema needs it to validate.
    - ~~Descriptions name tools the connector does not have.~~ Done 16
      November: the connector now has `change_todo`, `close_todo` and
      `move_roles`, and the last mentions of `search_mail` and

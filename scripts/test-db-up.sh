@@ -54,7 +54,13 @@ pgvector_has_halfvec() {
 ensure_pgvector() {
   if [ ! -f "$EXT/vector.control" ]; then
     echo "test-db: installing pgvector"
-    apt_install postgresql-16-pgvector
+    # A convenience: some cloud images carry no apt line that holds
+    # postgresql-16-pgvector, and apt then says "Unable to locate package".
+    # That is not fatal, since the apt.postgresql.org build below is the one
+    # the tests need anyway (Ubuntu's is 0.6.0, before halfvec); let it fall
+    # through rather than abort the gate under set -e.
+    apt_install postgresql-16-pgvector ||
+      echo "test-db: apt has no postgresql-16-pgvector; taking the build from apt.postgresql.org"
   fi
   pgvector_has_halfvec && return 0
   echo "test-db: pgvector $(pgvector_version) has no halfvec; installing the build from apt.postgresql.org"

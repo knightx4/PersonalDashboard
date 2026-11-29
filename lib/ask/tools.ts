@@ -116,11 +116,6 @@ export type AskToolName = (typeof ASK_TOOL_NAMES)[number];
 
 const DATE_FIELD = { type: 'string', pattern: '^\\d{4}-\\d{2}-\\d{2}$' } as const;
 
-/** The tables open_row takes, with what each holds, for its description. */
-function openableList(): string {
-  return OPENABLE.map((s) => `${s.table} (${s.holds.replace(/\.$/, '')})`).join('; ');
-}
-
 /**
  * The definitions to pass as `tools` on messages.create. Built once: the
  * order and wording never change within a deployment, so a cached prefix
@@ -170,7 +165,8 @@ export const ASK_TOOLS: readonly Anthropic.Tool[] = [
   },
   {
     name: 'open_row',
-    description: `Read one row in full: its title and the text columns worth reading, the newest comments under it, with the link to its page. Long text comes in parts of about 8,000 characters with its line breaks kept; when the answer says there are more, call again with part 2, 3 and so on before saying what the row holds. The comments are where Dash answers a comment tagged @dash and a Prepare with Dash press on a role, so open the row to say whether that reply came and what it said. Use the table and ref another tool returned. A row found by search is named by its id, which is accepted for every table. The tables that can be opened: ${openableList()}.`,
+    description:
+      "Read one row in full: its title and the text columns worth reading, the newest comments under it, with the link to its page. Long text comes in parts of about 8,000 characters with its line breaks kept; when the answer says there are more, call again with part 2, 3 and so on before saying what the row holds. The comments are where Dash answers a comment tagged @dash and a Prepare with Dash press on a role, so open the row to say whether that reply came and what it said. Use the table and ref another tool returned. A row found by search is named by its id, which is accepted for every table. The tables it can open are the ones its table argument lists; for what each holds, see list_rows or table_info.",
     input_schema: {
       type: 'object',
       properties: {
