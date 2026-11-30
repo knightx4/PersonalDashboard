@@ -1649,6 +1649,26 @@ describe('query_rows (plan #2109.4)', () => {
     expect(result.ok && result.note).not.toContain('Left out');
   });
 
+  it('reads a role filtered by url as jd_url, in where and columns (30 November)', async () => {
+    const roles: Tables = {
+      'job_search.roles': [
+        { id: ROLE, user_id: ME, title: 'Analyst at Fitch', jd_url: 'https://jobs.example.com/fitch/1', created_at: '2026-11-01' },
+        { id: `${ROLE.slice(0, -2)}c2`, user_id: ME, title: 'Analyst at Savvy', jd_url: 'https://jobs.example.com/savvy/2', created_at: '2026-11-02' },
+        { id: `${ROLE.slice(0, -2)}c3`, user_id: THEM, title: 'Not mine', jd_url: 'https://jobs.example.com/fitch/3', created_at: '2026-11-03' },
+      ],
+    };
+    const result = await executeAskTool(
+      'query_rows',
+      { table: 'job_search.roles', where: [{ column: 'url', op: 'contains', value: 'fitch' }], columns: ['title', 'url'] },
+      context(roles),
+    );
+    const rows = expectLinkedRows(result);
+    expect(rows.map((r) => r.title)).toEqual(['Analyst at Fitch']);
+    expect(rows[0].detail).toEqual({ jd_url: 'https://jobs.example.com/fitch/1' });
+    expect(result.ok && result.note).toContain('Read url as jd_url');
+    expect(result.ok && result.note).not.toContain('has no column');
+  });
+
   it('reads an application submit date asked for as applied_at or sent_on (25 November)', async () => {
     const applied = (n: number, submitted: string | null) => app(n, ME, 'applied', { submitted_at: submitted });
     const result = await executeAskTool(

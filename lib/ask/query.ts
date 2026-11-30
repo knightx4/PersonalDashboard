@@ -119,9 +119,13 @@ function likeEscaped(value: string): string {
  *
  * Added 26 November: a connected app filtered job_search.contacts by `name`,
  * which the table keeps as full_name.
+ *
+ * Added 30 November: a connected app asked job_search.roles for `url` three
+ * times in a day (fitch, blackrock, moodys), the short name for the same
+ * posting link posting_url already reads as jd_url.
  */
 export const COLUMN_ALIASES: Record<string, Record<string, string>> = {
-  'job_search.roles': { posting_url: 'jd_url', description: 'jd_text' },
+  'job_search.roles': { posting_url: 'jd_url', url: 'jd_url', description: 'jd_text' },
   'job_search.applications': { applied_at: 'submitted_at', sent_on: 'submitted_at' },
   'job_search.interviews': { round_number: 'round' },
   'job_search.resume_versions': { content: 'text_content' },

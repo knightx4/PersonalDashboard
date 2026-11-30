@@ -297,9 +297,12 @@ when you see a cause of failure that one fix will not remove.
      that column anywhere in query_rows (`COLUMN_ALIASES` in
      `lib/ask/query.ts`: a role's posting_url is jd_url), and the note says
      so. Add a pair there when the health shows a guess repeated; a guess in
-     other units (pay_min against comp_min_cents) stays refused. Left:
-     a company name given to a uuid column still fails as "invalid input
-     syntax for type uuid", and other writes' refs still need the whole id.
+     other units (pay_min against comp_min_cents) stays refused. Done 30
+     November: a role's `url` reads as jd_url, the short name the posting link
+     was already aliased under as posting_url (three refused in a day: fitch,
+     blackrock, moodys). Left: a company name or slug given to a uuid column
+     (roles.company_id took "middesk" on 29 November) still fails as "invalid
+     input syntax for type uuid", and other writes' refs still need the whole id.
      Done 21 November: the vault writes take a note's path (with or without
      `.md`) as its ref (`noteNamed` in `lib/dash/vault-writes.ts`), and a
      goal step that is not open says so in its search hit ("Step · done ·
