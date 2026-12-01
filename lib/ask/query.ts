@@ -187,6 +187,20 @@ function columnOf(columns: Map<string, TableColumn>, table: string, name: unknow
   return column;
 }
 
+/**
+ * A value the enum column does not have is refused before the query runs, with
+ * the ones it does have, so the model picks a real one rather than meeting a
+ * raw "invalid input value for enum" from the database (migration 0318: a
+ * connected app filtered posting_status by "expired", which the type does not
+ * take, three times in a day). The value is not remapped: a guess in `where`
+ * changes which rows come back, so the model must choose the right one.
+ */
+function checkEnumValue(column: TableColumn, where: string, value: Scalar): void {
+  if (!column.values || column.values.length === 0) return;
+  if (typeof value === 'string' && column.values.includes(value)) return;
+  throw new AskInputError(`${where}: ${column.column} does not have the value "${value}". It takes one of: ${column.values.join(', ')}.`);
+}
+
 /** The conditions as given, checked against the table's columns. */
 export function parseConditions(raw: unknown, table: string, columns: Map<string, TableColumn>): ColumnCondition[] {
   if (raw === undefined || raw === null) return [];
@@ -204,6 +218,7 @@ export function parseConditions(raw: unknown, table: string, columns: Map<string
       if (!Array.isArray(values) || values.length === 0 || values.length > ONE_OF_MAX || !values.every(isScalar)) {
         throw new AskInputError(`Condition ${i + 1} (one_of) needs value as a list of 1 to ${ONE_OF_MAX} values.`);
       }
+      for (const value of values) checkEnumValue(column, `Condition ${i + 1} (one_of)`, value);
       return { ...base, value: values };
     }
     if (!isScalar(c.value)) {
@@ -212,6 +227,7 @@ export function parseConditions(raw: unknown, table: string, columns: Map<string
     if (op === 'contains' && typeKind(column.type) === 'other') {
       throw new AskInputError(`contains works on text and list columns; ${column.column} is ${column.type}. Use equals or one_of.`);
     }
+    checkEnumValue(column, `Condition ${i + 1} (${op})`, c.value);
     return { ...base, value: c.value };
   });
 }
