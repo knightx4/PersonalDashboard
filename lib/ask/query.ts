@@ -134,6 +134,25 @@ export const COLUMN_ALIASES: Record<string, Record<string, string>> = {
 };
 
 /**
+ * A value a client keeps naming for an enum column, with the real value it
+ * means. A guess in `where` is refused, not remapped, because it changes which
+ * rows come back (checkEnumValue) — but a named synonym is not a guess: it
+ * means one of the column's values and nothing else, the way COLUMN_ALIASES is
+ * one real column and nothing else. posting_status is open, closed or unknown;
+ * a posting the model calls "expired", "removed", "inactive" or "closed" is the
+ * one value closed, so query_rows reads it as closed and says so, rather than
+ * refusing it a second and third day running (connector calls 8f2b811e and
+ * 741e9ecc on 1 December, after migration 0318 named the values and the model
+ * still sent "expired"). A value the enum has is never aliased, and a value
+ * that is neither is still refused.
+ */
+export const ENUM_VALUE_ALIASES: Record<string, Record<string, Record<string, string>>> = {
+  'job_search.roles': {
+    posting_status: { expired: 'closed', removed: 'closed', inactive: 'closed', gone: 'closed', dead: 'closed' },
+  },
+};
+
+/**
  * A column a client keeps naming for a value that lives on a table this one
  * links to, with the path that reaches it. A `linked` condition tests only
  * whether a linked row is there, not its value, so filtering by the other
@@ -175,6 +194,26 @@ function aliasNote(table: string, columns: Map<string, TableColumn>, input: Reco
   return `Read ${[...read].map(([from, to]) => `${from} as ${to}`).join(', ')}: ${table} keeps ${read.size === 1 ? 'that value' : 'those values'} under the second name.`;
 }
 
+/** "Read posting_status \"expired\" as closed." for each enum synonym the where named, or null. */
+function enumAliasNote(table: string, columns: Map<string, TableColumn>, input: Record<string, unknown>): string | null {
+  const aliases = ENUM_VALUE_ALIASES[table];
+  if (!aliases || !Array.isArray(input.where)) return null;
+  const read = new Set<string>();
+  for (const c of input.where) {
+    const name = (c as { column?: unknown } | null)?.column;
+    if (typeof name !== 'string') continue;
+    const real = columnName(columns, table, name.trim());
+    const column = real ? columns.get(real) : undefined;
+    const map = column ? aliases[column.column] : undefined;
+    if (!map) continue;
+    const values = (c as { value?: unknown }).value;
+    for (const v of Array.isArray(values) ? values : [values]) {
+      if (typeof v === 'string' && map[v] && !column!.values?.includes(v)) read.add(`${column!.column} "${v}" as ${map[v]}`);
+    }
+  }
+  return read.size === 0 ? null : `Read ${[...read].join(', ')}: ${table} keeps no such value, and that is the one it means.`;
+}
+
 function columnOf(columns: Map<string, TableColumn>, table: string, name: unknown, what: string): TableColumn {
   if (typeof name !== 'string' || !name.trim()) throw new AskInputError(`${what} must name a column.`);
   const real = columnName(columns, table, name.trim());
@@ -188,16 +227,22 @@ function columnOf(columns: Map<string, TableColumn>, table: string, name: unknow
 }
 
 /**
- * A value the enum column does not have is refused before the query runs, with
- * the ones it does have, so the model picks a real one rather than meeting a
- * raw "invalid input value for enum" from the database (migration 0318: a
- * connected app filtered posting_status by "expired", which the type does not
- * take, three times in a day). The value is not remapped: a guess in `where`
- * changes which rows come back, so the model must choose the right one.
+ * The value an enum condition really filters by. A value the column has is
+ * kept. A named synonym (ENUM_VALUE_ALIASES) is read as the one value it means,
+ * the way a column alias is read as the one column it means. Any other value is
+ * refused before the query runs, named against the ones the column does have,
+ * so the model picks a real one rather than meeting a raw "invalid input value
+ * for enum" from the database (migration 0318: a connected app filtered
+ * posting_status by "expired", which the type does not take, three times in a
+ * day). A guess is never remapped, since it would change which rows come back.
  */
-function checkEnumValue(column: TableColumn, where: string, value: Scalar): void {
-  if (!column.values || column.values.length === 0) return;
-  if (typeof value === 'string' && column.values.includes(value)) return;
+function enumValue(table: string, column: TableColumn, where: string, value: Scalar): Scalar {
+  if (!column.values || column.values.length === 0) return value;
+  if (typeof value === 'string') {
+    if (column.values.includes(value)) return value;
+    const alias = ENUM_VALUE_ALIASES[table]?.[column.column]?.[value];
+    if (alias && column.values.includes(alias)) return alias;
+  }
   throw new AskInputError(`${where}: ${column.column} does not have the value "${value}". It takes one of: ${column.values.join(', ')}.`);
 }
 
@@ -218,8 +263,8 @@ export function parseConditions(raw: unknown, table: string, columns: Map<string
       if (!Array.isArray(values) || values.length === 0 || values.length > ONE_OF_MAX || !values.every(isScalar)) {
         throw new AskInputError(`Condition ${i + 1} (one_of) needs value as a list of 1 to ${ONE_OF_MAX} values.`);
       }
-      for (const value of values) checkEnumValue(column, `Condition ${i + 1} (one_of)`, value);
-      return { ...base, value: values };
+      const resolved = values.map((value) => enumValue(table, column, `Condition ${i + 1} (one_of)`, value));
+      return { ...base, value: [...new Set(resolved)] };
     }
     if (!isScalar(c.value)) {
       throw new AskInputError(`Condition ${i + 1} (${op}) needs a value. For a column with nothing in it, use empty.`);
@@ -227,8 +272,7 @@ export function parseConditions(raw: unknown, table: string, columns: Map<string
     if (op === 'contains' && typeKind(column.type) === 'other') {
       throw new AskInputError(`contains works on text and list columns; ${column.column} is ${column.type}. Use equals or one_of.`);
     }
-    checkEnumValue(column, `Condition ${i + 1} (${op})`, c.value);
-    return { ...base, value: c.value };
+    return { ...base, value: enumValue(table, column, `Condition ${i + 1} (${op})`, c.value) };
   });
 }
 
@@ -629,6 +673,7 @@ async function listed(
   const notes = [
     `Read ${what} in ${table}, by ${order}: ${matchedNote(matched, rows.length)}.`,
     aliasNote(table, columns, input),
+    enumAliasNote(table, columns, input),
     unknown.length > 0
       ? `Left out ${unknown.join(', ')}: ${table} has no column of ${unknown.length === 1 ? 'that name' : 'those names'}. Its columns: ${[...columns.keys()].join(', ')}.`
       : null,
