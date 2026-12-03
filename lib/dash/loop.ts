@@ -343,6 +343,20 @@ export function hiddenText(finishName: string): string {
 }
 
 /**
+ * Appended as a system message when the model called the finish tool but left
+ * its answer field empty (plan #2937.1): the words it wrote stayed in a
+ * progress note, out of sight, and the empty call carried none of them. It is
+ * the same failure as hiddenText, with a tool call in place of the empty turn,
+ * and it is answered the same way: the empty call is not sent back, so the
+ * cached history reads again. On 1 December the full-picture job-search answer
+ * (case 71b0bc38) failed this way after nine good lookups, and the fallback
+ * listed ten application ids.
+ */
+export function emptyAnswer(finishName: string): string {
+  return `Your ${finishName} call came through with no words in its answer: what you wrote stayed in a progress note, which the person never sees. Call ${finishName} again now with your full answer written out in its answer field, in plain prose, from what you have found.`;
+}
+
+/**
  * Sent beside the refused lookups when the model was told to answer and
  * looked something up instead. With the tool results alone, the call after
  * them came back with a single token and no words (the Northwind question,
@@ -1125,6 +1139,8 @@ export async function runDash(input: DashRun): Promise<DashAnswer> {
   let pushedBack = false;
   // Set once an empty turn has been asked again (hiddenText).
   let reasked = false;
+  // Set once a finish call with an empty answer has been asked again (emptyAnswer).
+  let reaskedEmpty = false;
   // Set once lookups made where an answer was due have been refused.
   let refused = false;
   // The longest set of progress notes an empty turn came back with.
@@ -1246,6 +1262,27 @@ export async function runDash(input: DashRun): Promise<DashAnswer> {
         const kind = use === answered ? null : dashTool(use.name, voice.tools)?.kind;
         return kind === 'write' || kind === 'paid';
       });
+      const { answer, cited, couldNot } = answerInput(answered.input);
+      // The finish call came through with no words: the answer stayed in a
+      // progress note, out of sight (plan #2937.1), the same failure as an
+      // empty turn but with the tool called. When nothing else is to be made
+      // this round, ask once more the way the empty turn is, keeping the notes
+      // over a fallback that lists bare ids. A finish call that made a change
+      // is left to answerFromWrites below, which says in words what was done.
+      if (!answer && !voice.finish && writes.length === 0) {
+        const said = progressNotes(response.content as { type: string; thinking?: unknown }[]);
+        if (said.length > notes.length) notes = said;
+        if (!reaskedEmpty) {
+          reaskedEmpty = true;
+          messages.push(systemMessage(model, emptyAnswer(finishName)));
+          continue;
+        }
+        if (notes) {
+          const body = `${notes.slice(0, MAX_TURN - NOTES_ONLY.length - 2)}\n\n${NOTES_ONLY}`;
+          return { ok: true, body, toolCalls, citations: [], stop: 'unfinished', ...extras() };
+        }
+        return fail('The answer came back empty.', 'the model finished without writing any words.');
+      }
       const made = await Promise.all(
         writes.map(async (use, i): Promise<AskToolResult> => {
           if (lookups + i >= lookupCap) return { ok: false, error: LIMIT_REACHED };
@@ -1261,7 +1298,6 @@ export async function runDash(input: DashRun): Promise<DashAnswer> {
         noteLookup(result);
       });
       lookups += writes.length;
-      const { answer, cited, couldNot } = answerInput(answered.input);
       if (!answer && !voice.finish) return fail('The answer came back empty.', 'the model finished without writing any words.');
       const citations: TalkCitation[] = [];
       const seen = new Set<string>();
