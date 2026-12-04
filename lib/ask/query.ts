@@ -1,5 +1,5 @@
 import { readableName, type Source } from '@/lib/sources/types';
-import { AskInputError, clip, idPrefixRange, MATCHED_SET_CAP, matchedNote, optionalString, type AskContext, type AskRow, type AskSchema, type AskToolResult } from './db';
+import { AskInputError, clip, idPrefixRange, isUuid, MATCHED_SET_CAP, matchedNote, optionalString, type AskContext, type AskRow, type AskSchema, type AskToolResult } from './db';
 import { asText, fallbackHref, LISTABLE, listableSource, ownerColumn, sourceWorkspace, viaTitle } from './list-rows';
 import { listableShapes, type TableColumn, type TableShape } from './table-info';
 
@@ -246,6 +246,23 @@ function enumValue(table: string, column: TableColumn, where: string, value: Sca
   throw new AskInputError(`${where}: ${column.column} does not have the value "${value}". It takes one of: ${column.values.join(', ')}.`);
 }
 
+/**
+ * A value an id column can be filtered by: a whole id, or its first 8 or more
+ * characters (idPrefixRange). Anything else is refused before the query runs.
+ * The database refuses it too, but a count_only query asks for no body, so
+ * its refusal came back with no reason: on 3 December 2026 a connected app's
+ * one_of over contact ids "39babf60-0000" and "x" failed as "refused the
+ * query: " with nothing after it, and on 29 November roles.company_id took a
+ * company's slug, "middesk".
+ */
+function idValue(column: TableColumn, where: string, value: Scalar): Scalar {
+  if (column.type !== 'uuid') return value;
+  if (typeof value === 'string' && (isUuid(value.trim()) || idPrefixRange(value))) return value;
+  throw new AskInputError(
+    `${where}: ${column.column} holds ids, and "${value}" is not one. Give a row's id as a lookup returned it, or its first 8 characters; to find a row by its name, filter the name column or use search.`,
+  );
+}
+
 /** The conditions as given, checked against the table's columns. */
 export function parseConditions(raw: unknown, table: string, columns: Map<string, TableColumn>): ColumnCondition[] {
   if (raw === undefined || raw === null) return [];
@@ -263,7 +280,7 @@ export function parseConditions(raw: unknown, table: string, columns: Map<string
       if (!Array.isArray(values) || values.length === 0 || values.length > ONE_OF_MAX || !values.every(isScalar)) {
         throw new AskInputError(`Condition ${i + 1} (one_of) needs value as a list of 1 to ${ONE_OF_MAX} values.`);
       }
-      const resolved = values.map((value) => enumValue(table, column, `Condition ${i + 1} (one_of)`, value));
+      const resolved = values.map((value) => idValue(column, `Condition ${i + 1} (one_of)`, enumValue(table, column, `Condition ${i + 1} (one_of)`, value)));
       return { ...base, value: [...new Set(resolved)] };
     }
     if (!isScalar(c.value)) {
@@ -272,7 +289,7 @@ export function parseConditions(raw: unknown, table: string, columns: Map<string
     if (op === 'contains' && typeKind(column.type) === 'other') {
       throw new AskInputError(`contains works on text and list columns; ${column.column} is ${column.type}. Use equals or one_of.`);
     }
-    return { ...base, value: enumValue(table, column, `Condition ${i + 1} (${op})`, c.value) };
+    return { ...base, value: idValue(column, `Condition ${i + 1} (${op})`, enumValue(table, column, `Condition ${i + 1} (${op})`, c.value)) };
   });
 }
 

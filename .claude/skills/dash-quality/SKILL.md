@@ -300,9 +300,12 @@ when you see a cause of failure that one fix will not remove.
      other units (pay_min against comp_min_cents) stays refused. Done 30
      November: a role's `url` reads as jd_url, the short name the posting link
      was already aliased under as posting_url (three refused in a day: fitch,
-     blackrock, moodys). Left: a company name or slug given to a uuid column
-     (roles.company_id took "middesk" on 29 November) still fails as "invalid
-     input syntax for type uuid", and other writes' refs still need the whole id.
+     blackrock, moodys). Done 4 December: a value on an id column that is
+     neither an id nor its first 8 characters (roles.company_id took
+     "middesk" on 29 November; contacts.id took "x" on 3 December, whose
+     count_only refusal came back with an empty reason) is refused before the
+     query, saying to filter the name or search (`idValue` in
+     `lib/ask/query.ts`). Left: other writes' refs still need the whole id.
      Done 21 November: the vault writes take a note's path (with or without
      `.md`) as its ref (`noteNamed` in `lib/dash/vault-writes.ts`), and a
      goal step that is not open says so in its search hit ("Step · done ·
@@ -310,6 +313,11 @@ when you see a cause of failure that one fix will not remove.
      November: a bare title with the folder dropped ("tenex ideas" for
      "Inbox/tenex ideas.md", refused 23 November) now resolves by title in
      `noteNamed`, and a title two notes share is refused with both paths.
+   - A note write the repository refuses as stale (edited in Obsidian
+     since the daily sync) now syncs the vault and appends on the new text
+     (`catchUp` in `lib/dash/vault-writes.ts`, 4 December; two appends to the
+     YOSA note were refused on 3 December). A whole new body is still
+     refused, after the sync, so nothing the person wrote is overwritten.
    - A connector failure is proven fixed for free: this session can call
      the Dash connector's own tools (`mcp__Dash__*`, loaded with
      ToolSearch), so re-send the failing read after the deploy instead of

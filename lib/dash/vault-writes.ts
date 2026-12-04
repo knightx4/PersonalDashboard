@@ -20,6 +20,7 @@ import { COURSE_FIELD_NAMES, EDUCATION_HREF, parseCourse, schoolField } from '@/
 import { saveTranscriptWithCourses, updateCourse } from '@/lib/you/transcript-store';
 import { TRANSCRIPTS_BUCKET, transcriptStoragePath } from '@/lib/you/transcripts';
 import type { DashWriteContext, DashWriteResult, DashWriteTool } from './registry';
+import { vaultCatchUp } from './vault-catch-up';
 
 /**
  * The Vault changes an agent makes when asked, and correcting a course on
@@ -63,6 +64,12 @@ export type VaultWriteEnv = {
   you: SchemaClient;
   /** The note ports, scoped to the person (vaultNotePorts); a fake in tests. */
   notes: VaultUndoPorts;
+  /**
+   * Bring the stored notes up to the repository now (a vault sync), for a
+   * save the repository refused because the file moved on since the last
+   * sync. Left out, such a save is refused as it was.
+   */
+  catchUp?: () => Promise<void>;
 };
 
 /** A Vault change as made, before a surface keeps it. */
@@ -284,7 +291,7 @@ export function appendToBody(body: string, addition: string): string {
 }
 
 async function editVaultNote(env: VaultWriteEnv, args: Args): Promise<VaultMade> {
-  const before = await noteNamed(env, args, 'note_ref');
+  let before = await noteNamed(env, args, 'note_ref');
   const path = before.path as string;
   if (isTriageNotePath(path)) {
     throw new VaultRefused('Quick note triage holds the quick notes waiting, one section each: add one with add_quick_note and file one with file_quick_note.');
@@ -292,12 +299,33 @@ async function editVaultNote(env: VaultWriteEnv, args: Args): Promise<VaultMade>
   const replace = typeof args.body === 'string' ? (args.body as string) : null;
   const append = text(args, 'append');
   if ((replace === null) === !append) throw new VaultRefused('Give body to replace the note\'s text, or append to add to its foot, not both.');
-  const oldBody = before.body as string;
-  const next = replace ?? appendToBody(oldBody, append);
+  const save = (note: Row) =>
+    saveNote(env.notes.save, {
+      path,
+      text: replace ?? appendToBody(note.body as string, append),
+      expectedBlobSha: note.blob_sha as string,
+    });
 
-  const saved = await saveNote(env.notes.save, { path, text: next, expectedBlobSha: before.blob_sha as string });
+  let saved = await save(before);
+  // The repository has a newer file than the last sync stored, as after an
+  // edit in Obsidian: on 3 December 2026 a connected app's append was refused
+  // twice this way, with the next sync a day off. Sync now and read the note
+  // again. An append goes on the new text's foot, which loses nothing; a
+  // whole new body was written against the old text, so it is refused.
+  if (!saved.ok && saved.reason === 'changed' && env.catchUp) {
+    await env.catchUp();
+    const fresh = await ownNote(env, before.id as string);
+    if (fresh.blob_sha !== before.blob_sha) {
+      if (replace !== null) {
+        throw new VaultRefused('That note had changed in Obsidian since Dash read it, so nothing was changed. Dash has now read its new text: open it again and write the change against that.');
+      }
+      before = fresh;
+      saved = await save(before);
+    }
+  }
   if (!saved.ok) throw new VaultRefused(SAVE_REFUSALS[saved.reason]);
   if (saved.commitSha === null) throw new VaultRefused('The note says that already, so nothing was changed.');
+  const oldBody = before.body as string;
 
   const note = await noteAt(env, path);
   const what = named(note.title, basenameOf(path));
@@ -640,7 +668,7 @@ export const VAULT_WRITES: readonly VaultWrite[] = [
     ),
     modules: ['vault'],
     description:
-      'Change the text of one of their vault notes, when they ask. Give append to add text at the note\'s foot, or body to replace the whole text (without the frontmatter, which is kept as it is). Name the note by the obsidian.notes ref a lookup returned. A note changed in Obsidian since the last sync is refused.',
+      'Change the text of one of their vault notes, when they ask. Give append to add text at the note\'s foot, or body to replace the whole text (without the frontmatter, which is kept as it is). Name the note by the obsidian.notes ref a lookup returned. When the note changed in Obsidian since the last sync, the vault is synced first: an append goes at the foot of the new text, and a whole new body is refused, to be written again against the new text.',
     input_schema: {
       type: 'object',
       properties: {
@@ -826,6 +854,7 @@ export const VAULT_WRITE_TOOLS: readonly DashWriteTool<DashWriteResult>[] = VAUL
       core: await ctx.db('core'),
       you: await ctx.db('you'),
       notes: vaultNotePorts(vault, ctx.userId),
+      catchUp: vaultCatchUp(ctx.userId),
     };
     const made = await runVaultWrite(write, env, input);
     if ('ok' in made) return made;

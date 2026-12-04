@@ -17,6 +17,8 @@ type Row = Record<string, unknown>;
 export function fakeVaultNotes(rows: Row[], userId: string) {
   const blobs = new Map<string, string>(rows.map((row) => [row.blob_sha as string, row.body as string]));
   const commits: string[] = [];
+  /** Files the repository holds at a newer blob than the stored note, as after an edit in Obsidian not yet synced. */
+  const ahead = new Map<string, { blobSha: string; body: string }>();
   let n = 0;
 
   const live = (path: string) => rows.find((row) => row.path === path && row.deleted_at == null && row.user_id === userId) ?? null;
@@ -25,7 +27,8 @@ export function fakeVaultNotes(rows: Row[], userId: string) {
   const repo = {
     readBlob: async (sha: string) => blobs.get(sha) ?? '',
     writeNote: async (path: string, text: string, expected: string, message: string) => {
-      if (live(path)?.blob_sha !== expected) throw new VaultConflictError('stale', path);
+      if ((ahead.get(path)?.blobSha ?? live(path)?.blob_sha) !== expected) throw new VaultConflictError('stale', path);
+      ahead.delete(path);
       const blobSha = `w${(n += 1)}`;
       blobs.set(blobSha, text);
       commits.push(`write ${path}: ${message}`);
@@ -104,5 +107,21 @@ export function fakeVaultNotes(rows: Row[], userId: string) {
     return { id, user_id: userId, path, title: parseNote(body, path).title, body, blob_sha: blobSha, deleted_at: null };
   }
 
-  return { ports, commits, blobs, note };
+  /** The file edited in the repository (in Obsidian) and not yet synced into the stored note. */
+  function editInRepository(path: string, body: string): void {
+    const blobSha = `o${(n += 1)}`;
+    blobs.set(blobSha, body);
+    ahead.set(path, { blobSha, body });
+  }
+
+  /** A sync: every stored note brought up to the repository. */
+  function sync(): void {
+    for (const [path, file] of ahead) {
+      const row = live(path);
+      if (row) Object.assign(row, { body: file.body, title: parseNote(file.body, path).title, blob_sha: file.blobSha });
+    }
+    ahead.clear();
+  }
+
+  return { ports, commits, blobs, note, editInRepository, sync };
 }

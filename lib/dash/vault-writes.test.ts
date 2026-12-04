@@ -131,6 +131,41 @@ describe('the Vault writes', () => {
     expect(error).toContain('Work/Plans.md');
   });
 
+  it('syncs and appends to the new text when the note changed in Obsidian since the last sync', async () => {
+    const { env, rows, vault } = setup();
+    vault.editInRepository('Home/Flat.md', '# Flat\n\nThe boiler is due a service.\n\nPlumber called.\n');
+    expect(await refused(env, 'edit_vault_note', { note_ref: NOTE, append: 'Booked for 3 November.' })).toMatch(/changed since Dash read it/);
+    let synced = 0;
+    env.catchUp = async () => {
+      synced += 1;
+      vault.sync();
+    };
+    const change = await made(env, 'edit_vault_note', { note_ref: NOTE, append: 'Booked for 3 November.' });
+    expect(synced).toBe(1);
+    await made(env, 'edit_vault_note', { note_ref: NOTE, append: 'Paid.' });
+    expect(synced).toBe(1);
+    expect(rows.find((row) => row.id === NOTE)?.body).toBe(
+      '# Flat\n\nThe boiler is due a service.\n\nPlumber called.\n\nBooked for 3 November.\n\nPaid.\n',
+    );
+    expect(await undo(env, change)).toMatchObject({ ok: false });
+    expect(change.summary).toBe('Dash added to the foot of the note "Flat".');
+  });
+
+  it('refuses a whole new body for a note changed in Obsidian, after syncing it', async () => {
+    const { env, rows, vault } = setup();
+    vault.editInRepository('Home/Flat.md', '# Flat\n\nPlumber called.\n');
+    env.catchUp = async () => vault.sync();
+    expect(await refused(env, 'edit_vault_note', { note_ref: NOTE, body: '# Flat\n\nSold.\n' })).toMatch(/had changed in Obsidian.*nothing was changed/);
+    expect(rows.find((row) => row.id === NOTE)?.body).toBe('# Flat\n\nPlumber called.\n');
+  });
+
+  it('refuses as before when the sync brings nothing newer', async () => {
+    const { env, vault } = setup();
+    vault.editInRepository('Home/Flat.md', '# Flat\n\nPlumber called.\n');
+    env.catchUp = async () => {};
+    expect(await refused(env, 'edit_vault_note', { note_ref: NOTE, append: 'x' })).toMatch(/changed since Dash read it/);
+  });
+
   it('refuses an Undo once the note has moved on', async () => {
     const { env, rows } = setup();
     const change = await made(env, 'edit_vault_note', { note_ref: NOTE, body: '# Flat\n\nSold.\n' });
