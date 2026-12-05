@@ -38,7 +38,9 @@ export type TranscriptOutcome =
   | 'out-of-credits'
   | 'rate-limited'
   | 'unauthorized'
-  | 'error';
+  | 'error'
+  /** A video's metadata, for its posting date (learn 0198). */
+  | 'metadata';
 
 export type FetchedTranscript = {
   ok: true;
@@ -51,7 +53,7 @@ export type FetchedTranscript = {
 
 export type TranscriptFailure = {
   ok: false;
-  outcome: Exclude<TranscriptOutcome, 'fetched'>;
+  outcome: Exclude<TranscriptOutcome, 'fetched' | 'metadata'>;
   /** The HTTP status, or 0 when nothing came back. */
   status: number;
   /** 1 only when a 200 arrived and could not be read; otherwise 0. */
@@ -210,4 +212,52 @@ export async function fetchTranscript(videoId: string): Promise<TranscriptResult
   }
 
   return { ok: true, status: 200, credits: 1, language: parsed.language, cues: parsed.cues };
+}
+
+/** The metadata call for one video: its publish date costs a credit (learn 0198). */
+export function videoMetadataUrl(videoId: string): string {
+  const url = new URL('youtube/video/metadata', API_BASE);
+  url.searchParams.set('video_url', videoId);
+  return url.toString();
+}
+
+export type VideoPublished =
+  | { ok: true; status: 200; credits: 1; publishDate: string }
+  | TranscriptFailure;
+
+/**
+ * Fetch YouTube's wording of when one video was posted ("Dec 26, 2020").
+ * Never throws. A 200 is charged a credit whether or not the date is in it.
+ */
+export async function fetchVideoPublished(videoId: string): Promise<VideoPublished> {
+  if (!isVideoId(videoId)) {
+    return { ok: false, outcome: 'error', status: 0, credits: 0, retryable: false, detail: `${videoId} is not a video id` };
+  }
+  const key = process.env.TRANSCRIPTAPI_KEY?.trim();
+  if (!key) {
+    return { ok: false, outcome: 'unauthorized', status: 0, credits: 0, retryable: false, detail: 'TRANSCRIPTAPI_KEY is not set' };
+  }
+  let response: Response;
+  try {
+    response = await fetch(videoMetadataUrl(videoId), {
+      headers: { Authorization: `Bearer ${key}`, Accept: 'application/json' },
+      signal: AbortSignal.timeout(30_000),
+      cache: 'no-store',
+    });
+  } catch {
+    return { ok: false, outcome: 'error', status: 0, credits: 0, retryable: true, detail: 'could not reach TranscriptAPI' };
+  }
+  const body = await response.text().catch(() => '');
+  if (response.status !== 200) return failureFromStatus(response.status, body);
+  let publishDate = '';
+  try {
+    const parsed = JSON.parse(body) as { publishDate?: unknown };
+    if (typeof parsed.publishDate === 'string') publishDate = parsed.publishDate;
+  } catch {
+    // Charged all the same; the caller records the call and moves on.
+  }
+  if (!publishDate) {
+    return { ok: false, outcome: 'error', status: 200, credits: 1, retryable: false, detail: 'the metadata had no publish date' };
+  }
+  return { ok: true, status: 200, credits: 1, publishDate };
 }

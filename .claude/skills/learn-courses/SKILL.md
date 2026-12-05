@@ -65,7 +65,13 @@ Make a working folder in your scratchpad for the course.
    find the publisher's own playlist with `search_youtube`, and take it only
    when the channel is the university's or the author's. Write the list as
    JSON and run `npm run learn:course -- inventory <id> <file>`. A playlist
-   listing is long, so keep only each video's id, title and length.
+   listing is long, so keep only each video's id, title and length. Then run
+   `npm run learn:course -- dates <id>`, which fills each video's posting
+   date (one credit a video). The lesson page shows the month and year beside
+   every clip, and each transcript's header carries the day, so readers and
+   writers can date what a speaker says. Where a video already has its
+   `publishedOn` (YYYY-MM-DD) in the inventory file, it is kept and not
+   fetched again.
 
 4. **Transcripts.** `npm run learn:course -- transcripts <id> <dir>` fetches
    every transcript, stores it, and writes `<dir>/<code>.txt` in paragraphs

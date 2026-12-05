@@ -10,6 +10,7 @@
  *   npm run learn:course -- add <file>                      # queue a course from {title, provider, sourceUrl, about, goal, budgetMinutes}
  *   npm run learn:course -- step <id> <key> <state> [detail] # report a stage: waiting, running, done or failed
  *   npm run learn:course -- inventory <id> <file>           # keep the videos: [{code, title, videoId, durationSeconds, speaker}]
+ *   npm run learn:course -- dates <id>                      # fill each video's posting date (one TranscriptAPI credit a video)
  *   npm run learn:course -- transcripts <id> <dir>          # fetch every transcript, write <dir>/<code>.txt, count them
  *   npm run learn:course -- notes <id> <code> <file>        # keep one lecture's notes
  *   npm run learn:course -- counts <id>                     # lectures against notes
@@ -24,7 +25,7 @@
  *
  * Every read and write is for the app's owner. Needs SUPABASE_SERVICE_ROLE_KEY
  * and the project (NEXT_PUBLIC_SUPABASE_URL or SUPABASE_PROJECT_REF);
- * `transcripts` also needs TRANSCRIPTAPI_KEY.
+ * `dates` and `transcripts` also need TRANSCRIPTAPI_KEY.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -192,6 +193,14 @@ async function main() {
     return;
   }
 
+  if (command === 'dates') {
+    const { dateLectures } = await import('@/lib/learn/courses/dates');
+    const dated = await dateLectures(learn, userId, id);
+    print({ ok: dated.undated.length === 0, ...dated });
+    if (dated.undated.length > 0) process.exitCode = 1;
+    return;
+  }
+
   if (command === 'transcripts') {
     const dir = args[0];
     if (!dir) throw new Error('Usage: learn-course transcripts <id> <dir>');
@@ -225,7 +234,7 @@ async function main() {
             `[${clock(paragraph.startSeconds)}|${Math.round(paragraph.startSeconds)}] ${paragraph.text}`,
         )
         .join('\n\n');
-      const head = `# ${lecture.code} ${lecture.title}\nvideo ${lecture.videoId} | ${clock(lecture.durationSeconds)} | ${lecture.speaker ?? 'speaker not listed'}${stored.language?.startsWith('asr') ? ' | auto-captioned: check numbers against context' : ''}\n\n`;
+      const head = `# ${lecture.code} ${lecture.title}\nvideo ${lecture.videoId} | ${clock(lecture.durationSeconds)} | ${lecture.speaker ?? 'speaker not listed'} | ${lecture.publishedOn ? `posted ${lecture.publishedOn}` : 'posting date not filled'}${stored.language?.startsWith('asr') ? ' | auto-captioned: check numbers against context' : ''}\n\n`;
       writeFileSync(join(dir, `${lecture.code}.txt`), head + body);
       written.push(lecture.code);
     }

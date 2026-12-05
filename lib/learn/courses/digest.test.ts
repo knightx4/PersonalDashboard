@@ -6,6 +6,8 @@ import {
   digestTotals,
   linkMoments,
   momentsIn,
+  postedLabel,
+  publishedOnFrom,
   secondsOf,
   type Lecture,
 } from './digest';
@@ -437,7 +439,7 @@ describe('checkLectures', () => {
     expect(checked).toEqual({
       ok: true,
       lectures: [
-        { code: 'L07', title: 'VaR', videoId: '92WaNz9mPeY', durationSeconds: 4875, speaker: null },
+        { code: 'L07', title: 'VaR', videoId: '92WaNz9mPeY', durationSeconds: 4875, speaker: null, publishedOn: null },
       ],
     });
   });
@@ -448,5 +450,41 @@ describe('checkLectures', () => {
       { code: 'L07', title: 'b', videoId: 'nope', durationSeconds: 60 },
     ]);
     expect(checked.ok).toBe(false);
+  });
+});
+
+describe('posting dates', () => {
+  it("reads YouTube's own wording of the day", () => {
+    expect(publishedOnFrom('Dec 26, 2020')).toBe('2020-12-26');
+    expect(publishedOnFrom('Premiered Mar 3, 2024')).toBe('2024-03-03');
+    expect(publishedOnFrom('Streamed live on Jan 9, 2023')).toBe('2023-01-09');
+    expect(publishedOnFrom('September 14, 2011')).toBe('2011-09-14');
+  });
+
+  it('gives null when there is no date to read', () => {
+    expect(publishedOnFrom('')).toBeNull();
+    expect(publishedOnFrom(null)).toBeNull();
+    expect(publishedOnFrom('5 years ago')).toBeNull();
+    expect(publishedOnFrom('Foo 12, 2020')).toBeNull();
+  });
+
+  it('labels the month and year', () => {
+    expect(postedLabel('2020-12-26')).toBe('Dec 2020');
+    expect(postedLabel('2011-01-02')).toBe('Jan 2011');
+    expect(postedLabel(null)).toBeNull();
+    expect(postedLabel('2020-13-01')).toBeNull();
+    expect(postedLabel('Dec 2020')).toBeNull();
+  });
+
+  it('keeps a valid posting day from the inventory and drops a malformed one', () => {
+    const base = { title: 'T', durationSeconds: 60, speaker: null };
+    const checked = checkLectures([
+      { ...base, code: 'A01', videoId: 'aaaaaaaaaaa', publishedOn: '2025-06-25' },
+      { ...base, code: 'A02', videoId: 'bbbbbbbbbbb', publishedOn: 'June 2025' },
+      { ...base, code: 'A03', videoId: 'ccccccccccc' },
+    ]);
+    expect(checked.ok).toBe(true);
+    if (!checked.ok) return;
+    expect(checked.lectures.map((lecture) => lecture.publishedOn)).toEqual(['2025-06-25', null, null]);
   });
 });

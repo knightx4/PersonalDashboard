@@ -28,6 +28,7 @@ const OUTCOME_WORDS: Record<string, string> = {
   'rate-limited': 'rate limited',
   unauthorized: 'key refused',
   error: 'failed',
+  metadata: 'posting date',
 };
 
 function monthDay(date: Date): string {

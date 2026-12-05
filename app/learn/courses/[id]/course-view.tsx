@@ -9,6 +9,7 @@ import {
   clock,
   hasPlan,
   linkMoments,
+  postedLabel,
   RATING_LABEL,
   type Digest,
   type Lecture,
@@ -309,6 +310,7 @@ function LectureRow({
           <span className="tabular block text-small text-ink-muted [overflow-wrap:anywhere]">
             {clock(lecture.durationSeconds)}
             {lecture.speaker ? ` · ${lecture.speaker}` : ''}
+            {postedLabel(lecture.publishedOn) ? ` · posted ${postedLabel(lecture.publishedOn)}` : ''}
           </span>
         </span>
         {row && <Chip tone={RATING_TONE[row.rating]}>{RATING_LABEL[row.rating]}</Chip>}

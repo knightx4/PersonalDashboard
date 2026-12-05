@@ -10,6 +10,7 @@ import { sectionSubject } from '@/lib/core/section-path';
 import {
   clock,
   linkMoments,
+  postedLabel,
   type Block,
   type Lecture,
   type Stage,
@@ -162,8 +163,9 @@ function BlockView({
     return (
       <Card padding="dense" className="space-y-2">
         <p className="tabular text-small text-ink-muted [overflow-wrap:anywhere]">
-          Watch · {block.minutes} min · {lecture.speaker ?? lecture.title} · {block.code}{' '}
-          {clock(block.start)} to {clock(block.end)}
+          Watch · {block.minutes} min · {lecture.speaker ?? lecture.title}
+          {postedLabel(lecture.publishedOn) ? ` · posted ${postedLabel(lecture.publishedOn)}` : ''} ·{' '}
+          {block.code} {clock(block.start)} to {clock(block.end)}
         </p>
         <p className="text-ui text-ink [overflow-wrap:anywhere]">Listen for: {block.listenFor}</p>
         <ClipPlayer

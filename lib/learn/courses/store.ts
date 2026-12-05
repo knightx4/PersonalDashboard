@@ -95,6 +95,7 @@ function readLecture(row: Row): Lecture {
     videoId: row.video_id as string,
     durationSeconds: row.duration_seconds as number,
     speaker: (row.speaker as string | null) ?? null,
+    publishedOn: (row.published_on as string | null) ?? null,
   };
 }
 
@@ -122,7 +123,7 @@ export async function loadLectures(
 ): Promise<Lecture[]> {
   const { data, error } = await client
     .from('course_lectures')
-    .select('code, title, video_id, duration_seconds, speaker')
+    .select('code, title, video_id, duration_seconds, speaker, published_on')
     .eq('user_id', userId)
     .eq('course_id', courseId)
     .order('position');
@@ -280,11 +281,19 @@ export async function saveLectures(
     speaker: lecture.speaker,
     video_id: lecture.videoId,
     duration_seconds: lecture.durationSeconds,
+    // Only when the inventory names it, so saving the videos again does not
+    // blank a date `learn:course dates` already filled.
+    ...(lecture.publishedOn ? { published_on: lecture.publishedOn } : {}),
   }));
-  const { error } = await client
-    .from('course_lectures')
-    .upsert(rows, { onConflict: 'course_id,code' });
-  if (error) throw new Error(`Saving the lectures failed: ${error.message}`);
+  // Dated and undated rows go up separately: one upsert sends every key of
+  // every row, which would write null over the dates the undated rows lack.
+  for (const batch of [rows.filter((row) => 'published_on' in row), rows.filter((row) => !('published_on' in row))]) {
+    if (batch.length === 0) continue;
+    const { error } = await client
+      .from('course_lectures')
+      .upsert(batch, { onConflict: 'course_id,code' });
+    if (error) throw new Error(`Saving the lectures failed: ${error.message}`);
+  }
   const seconds = checked.lectures.reduce((sum, lecture) => sum + lecture.durationSeconds, 0);
   await client
     .from('courses')
@@ -295,6 +304,23 @@ export async function saveLectures(
     .eq('id', courseId)
     .eq('user_id', userId);
   return checked;
+}
+
+/** Keep the day one lecture's video was posted (learn 0198). */
+export async function savePublishedOn(
+  client: LearnSupabaseClient,
+  userId: string,
+  courseId: string,
+  code: string,
+  publishedOn: string,
+): Promise<void> {
+  const { error } = await client
+    .from('course_lectures')
+    .update({ published_on: publishedOn })
+    .eq('course_id', courseId)
+    .eq('user_id', userId)
+    .eq('code', code);
+  if (error) throw new Error(`Saving the posting date for ${code} failed: ${error.message}`);
 }
 
 /** Keep one lecture's notes file. */

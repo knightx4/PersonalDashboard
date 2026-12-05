@@ -38,7 +38,33 @@ export type Lecture = {
   videoId: string;
   durationSeconds: number;
   speaker: string | null;
+  /** The day the video was posted, YYYY-MM-DD, when known (learn 0198). */
+  publishedOn?: string | null;
 };
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** A posting day as the page shows it: "Dec 2020". Null when unknown or malformed. */
+export function postedLabel(publishedOn: string | null | undefined): string | null {
+  const match = /^(\d{4})-(\d{2})-\d{2}$/.exec(publishedOn ?? '');
+  if (!match) return null;
+  const month = MONTHS[Number(match[2]) - 1];
+  return month ? `${month} ${match[1]}` : null;
+}
+
+/**
+ * The posting day from YouTube's own wording ("Dec 26, 2020", "Premiered
+ * Mar 3, 2024", "Streamed live on Jan 9, 2023"), as YYYY-MM-DD. Null when the
+ * text holds no such date.
+ */
+export function publishedOnFrom(text: string | null | undefined): string | null {
+  const match = /\b([A-Z][a-z]{2})[a-z]*\.? (\d{1,2}), (\d{4})\b/.exec(text ?? '');
+  if (!match) return null;
+  const month = MONTHS.indexOf(match[1]) + 1;
+  const day = Number(match[2]);
+  if (month === 0 || day < 1 || day > 31) return null;
+  return `${match[3]}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
 
 export type Block =
   /** Commentary or a text lesson: what to know before or after what sits beside it. */
@@ -510,6 +536,7 @@ export function checkLectures(
       videoId,
       durationSeconds: durationSeconds ?? 0,
       speaker: text(raw.speaker) || null,
+      publishedOn: postedLabel(text(raw.publishedOn)) ? text(raw.publishedOn) : null,
     });
   });
   if (lectures.length === 0) problems.push('No lectures were listed.');
