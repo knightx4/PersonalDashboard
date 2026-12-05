@@ -100,6 +100,72 @@ describe('the Vault writes', () => {
     expect(rows.find((row) => row.id === NOTE)?.body).toBe('# Flat\n\nThe boiler is due a service.\n');
   });
 
+  it('finds the note by its path as well as its id, as a lookup shows both', async () => {
+    const { env, rows } = setup();
+    const body = () => rows.find((row) => row.id === NOTE)?.body;
+    await made(env, 'edit_vault_note', { note_ref: 'Home/Flat.md', append: 'One.' });
+    await made(env, 'edit_vault_note', { note_ref: 'Home/Flat', append: 'Two.' });
+    await made(env, 'edit_vault_note', { note_ref: `obsidian.notes:${NOTE}`, append: 'Three.' });
+    expect(body()).toBe('# Flat\n\nThe boiler is due a service.\n\nOne.\n\nTwo.\n\nThree.\n');
+    expect(await refused(env, 'edit_vault_note', { note_ref: 'Home/Boat.md', append: 'x' })).toMatch(/No note of theirs is at the path "Home\/Boat.md"/);
+    rows.find((row) => row.id === NOTE)!.user_id = SOMEONE;
+    expect(await refused(env, 'edit_vault_note', { note_ref: 'Home/Flat.md', append: 'x' })).toMatch(/No note of theirs/);
+  });
+
+  it('finds a nested note by its title when a connected app drops the folder', async () => {
+    const { env, rows, vault } = setup();
+    const IDEAS = '66666666-6666-4666-8666-666666666666';
+    rows.push(vault.note(IDEAS, 'Inbox/tenex ideas.md', '# tenex ideas\n\nShip the agent.\n', 'b-ideas'));
+    const change = await made(env, 'edit_vault_note', { note_ref: 'tenex ideas', append: 'And the eval.' });
+    expect(change.summary).toBe('Dash added to the foot of the note "tenex ideas".');
+    expect(rows.find((row) => row.id === IDEAS)?.body).toBe('# tenex ideas\n\nShip the agent.\n\nAnd the eval.\n');
+  });
+
+  it('refuses a bare title two notes share, naming both paths', async () => {
+    const { env, rows, vault } = setup();
+    rows.push(vault.note('66666666-6666-4666-8666-666666666666', 'Inbox/Plans.md', '# Plans\n\nOne.\n', 'b-one'));
+    rows.push(vault.note('77777777-7777-4777-8777-777777777777', 'Work/Plans.md', '# Plans\n\nTwo.\n', 'b-two'));
+    const error = await refused(env, 'edit_vault_note', { note_ref: 'Plans', append: 'x' });
+    expect(error).toMatch(/More than one note of theirs is titled "Plans"/);
+    expect(error).toContain('Inbox/Plans.md');
+    expect(error).toContain('Work/Plans.md');
+  });
+
+  it('syncs and appends to the new text when the note changed in Obsidian since the last sync', async () => {
+    const { env, rows, vault } = setup();
+    vault.editInRepository('Home/Flat.md', '# Flat\n\nThe boiler is due a service.\n\nPlumber called.\n');
+    expect(await refused(env, 'edit_vault_note', { note_ref: NOTE, append: 'Booked for 3 November.' })).toMatch(/changed since Dash read it/);
+    let synced = 0;
+    env.catchUp = async () => {
+      synced += 1;
+      vault.sync();
+    };
+    const change = await made(env, 'edit_vault_note', { note_ref: NOTE, append: 'Booked for 3 November.' });
+    expect(synced).toBe(1);
+    await made(env, 'edit_vault_note', { note_ref: NOTE, append: 'Paid.' });
+    expect(synced).toBe(1);
+    expect(rows.find((row) => row.id === NOTE)?.body).toBe(
+      '# Flat\n\nThe boiler is due a service.\n\nPlumber called.\n\nBooked for 3 November.\n\nPaid.\n',
+    );
+    expect(await undo(env, change)).toMatchObject({ ok: false });
+    expect(change.summary).toBe('Dash added to the foot of the note "Flat".');
+  });
+
+  it('refuses a whole new body for a note changed in Obsidian, after syncing it', async () => {
+    const { env, rows, vault } = setup();
+    vault.editInRepository('Home/Flat.md', '# Flat\n\nPlumber called.\n');
+    env.catchUp = async () => vault.sync();
+    expect(await refused(env, 'edit_vault_note', { note_ref: NOTE, body: '# Flat\n\nSold.\n' })).toMatch(/had changed in Obsidian.*nothing was changed/);
+    expect(rows.find((row) => row.id === NOTE)?.body).toBe('# Flat\n\nPlumber called.\n');
+  });
+
+  it('refuses as before when the sync brings nothing newer', async () => {
+    const { env, vault } = setup();
+    vault.editInRepository('Home/Flat.md', '# Flat\n\nPlumber called.\n');
+    env.catchUp = async () => {};
+    expect(await refused(env, 'edit_vault_note', { note_ref: NOTE, append: 'x' })).toMatch(/changed since Dash read it/);
+  });
+
   it('refuses an Undo once the note has moved on', async () => {
     const { env, rows } = setup();
     const change = await made(env, 'edit_vault_note', { note_ref: NOTE, body: '# Flat\n\nSold.\n' });

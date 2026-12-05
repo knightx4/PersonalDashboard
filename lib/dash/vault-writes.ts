@@ -1,6 +1,7 @@
 import { sameAs, type DashWriteRuns } from './runs';
 import type Anthropic from '@anthropic-ai/sdk';
 import { isUuid, type AskRow, type SchemaClient } from '@/lib/ask/db';
+import { escapeLike } from '@/lib/search/sources/map';
 import type { VaultChangeInput, VaultChangeKind } from '@/lib/ask/vault-changes';
 import { toRef } from '@/lib/core/refs';
 import type { ModuleId } from '@/lib/modules';
@@ -19,6 +20,7 @@ import { COURSE_FIELD_NAMES, EDUCATION_HREF, parseCourse, schoolField } from '@/
 import { saveTranscriptWithCourses, updateCourse } from '@/lib/you/transcript-store';
 import { TRANSCRIPTS_BUCKET, transcriptStoragePath } from '@/lib/you/transcripts';
 import type { DashWriteContext, DashWriteResult, DashWriteTool } from './registry';
+import { vaultCatchUp } from './vault-catch-up';
 
 /**
  * The Vault changes an agent makes when asked, and correcting a course on
@@ -62,6 +64,12 @@ export type VaultWriteEnv = {
   you: SchemaClient;
   /** The note ports, scoped to the person (vaultNotePorts); a fake in tests. */
   notes: VaultUndoPorts;
+  /**
+   * Bring the stored notes up to the repository now (a vault sync), for a
+   * save the repository refused because the file moved on since the last
+   * sync. Left out, such a save is refused as it was.
+   */
+  catchUp?: () => Promise<void>;
 };
 
 /** A Vault change as made, before a surface keeps it. */
@@ -150,6 +158,54 @@ async function ownNote(env: VaultWriteEnv, id: string): Promise<Row> {
   return note;
 }
 
+/**
+ * The note `key` names: its id, its `obsidian.notes:<id>` ref, or its path in
+ * the vault, with or without `.md`. vault_notes and search show each note's
+ * path beside its ref, and a model sends the path as often as the id: on 20
+ * November 2026 a connected app's edit_vault_note was refused twice for
+ * "ai red team.md" and "Inbox/Strategy for using weak model for red
+ * teaming.md", both notes of theirs, and it took a search to find the ids.
+ *
+ * When neither the id nor the path matches, the name is read as a title: a
+ * connected app often names a nested note by its title alone, without the
+ * folder ("tenex ideas" for "Inbox/tenex ideas.md", refused on 23 November
+ * 2026). A title two notes share is refused with both paths, so the folder is
+ * never guessed.
+ */
+async function noteNamed(env: VaultWriteEnv, args: Args, key: string): Promise<Row> {
+  const given = text(args, key);
+  if (!given) throw new VaultRefused(`${key} is missing: give the note's ref from a lookup.`);
+  const id = given.startsWith('obsidian.notes:') ? given.slice('obsidian.notes:'.length) : given;
+  if (isUuid(id)) return ownNote(env, id);
+  const path = given.replace(/^\/+/, '');
+  for (const candidate of path.toLowerCase().endsWith('.md') ? [path] : [path, `${path}.md`]) {
+    const { data, error } = await env.vault
+      .from('notes')
+      .select(NOTE_COLUMNS)
+      .eq('path', candidate)
+      .eq('user_id', env.userId)
+      .is('deleted_at', null)
+      .maybeSingle();
+    if (error) throw new Error(`Reading the note at ${candidate} failed: ${error.message}`);
+    if (data) return data as unknown as Row;
+  }
+  const title = path.replace(/\.md$/i, '');
+  const { data: byTitle, error: titleError } = await env.vault
+    .from('notes')
+    .select(NOTE_COLUMNS)
+    .eq('user_id', env.userId)
+    .is('deleted_at', null)
+    .ilike('title', escapeLike(title));
+  if (titleError) throw new Error(`Reading the notes titled "${title}" failed: ${titleError.message}`);
+  const titled = (byTitle ?? []) as unknown as Row[];
+  if (titled.length === 1) return titled[0];
+  if (titled.length > 1) {
+    const paths = titled.map((note) => note.path as string).join(', ');
+    throw new VaultRefused(`More than one note of theirs is titled "${title}": ${paths}. Give the one you mean by its whole path or ref.`);
+  }
+  throw new VaultRefused(`No note of theirs is at the path "${given}". Give the note's ref, or its whole path, as a lookup returned it.`);
+}
+
 async function noteAt(env: VaultWriteEnv, path: string): Promise<Row> {
   const { data, error } = await env.vault
     .from('notes')
@@ -235,7 +291,7 @@ export function appendToBody(body: string, addition: string): string {
 }
 
 async function editVaultNote(env: VaultWriteEnv, args: Args): Promise<VaultMade> {
-  const before = await ownNote(env, idOf(args, 'note_ref', 'note'));
+  let before = await noteNamed(env, args, 'note_ref');
   const path = before.path as string;
   if (isTriageNotePath(path)) {
     throw new VaultRefused('Quick note triage holds the quick notes waiting, one section each: add one with add_quick_note and file one with file_quick_note.');
@@ -243,12 +299,33 @@ async function editVaultNote(env: VaultWriteEnv, args: Args): Promise<VaultMade>
   const replace = typeof args.body === 'string' ? (args.body as string) : null;
   const append = text(args, 'append');
   if ((replace === null) === !append) throw new VaultRefused('Give body to replace the note\'s text, or append to add to its foot, not both.');
-  const oldBody = before.body as string;
-  const next = replace ?? appendToBody(oldBody, append);
+  const save = (note: Row) =>
+    saveNote(env.notes.save, {
+      path,
+      text: replace ?? appendToBody(note.body as string, append),
+      expectedBlobSha: note.blob_sha as string,
+    });
 
-  const saved = await saveNote(env.notes.save, { path, text: next, expectedBlobSha: before.blob_sha as string });
+  let saved = await save(before);
+  // The repository has a newer file than the last sync stored, as after an
+  // edit in Obsidian: on 3 December 2026 a connected app's append was refused
+  // twice this way, with the next sync a day off. Sync now and read the note
+  // again. An append goes on the new text's foot, which loses nothing; a
+  // whole new body was written against the old text, so it is refused.
+  if (!saved.ok && saved.reason === 'changed' && env.catchUp) {
+    await env.catchUp();
+    const fresh = await ownNote(env, before.id as string);
+    if (fresh.blob_sha !== before.blob_sha) {
+      if (replace !== null) {
+        throw new VaultRefused('That note had changed in Obsidian since Dash read it, so nothing was changed. Dash has now read its new text: open it again and write the change against that.');
+      }
+      before = fresh;
+      saved = await save(before);
+    }
+  }
   if (!saved.ok) throw new VaultRefused(SAVE_REFUSALS[saved.reason]);
   if (saved.commitSha === null) throw new VaultRefused('The note says that already, so nothing was changed.');
+  const oldBody = before.body as string;
 
   const note = await noteAt(env, path);
   const what = named(note.title, basenameOf(path));
@@ -266,7 +343,7 @@ async function editVaultNote(env: VaultWriteEnv, args: Args): Promise<VaultMade>
 // ---------------------------------------------------------------------------
 
 async function renameVaultNote(env: VaultWriteEnv, args: Args): Promise<VaultMade> {
-  const before = await ownNote(env, idOf(args, 'note_ref', 'note'));
+  const before = await noteNamed(env, args, 'note_ref');
   const name = text(args, 'name');
   const oldPath = before.path as string;
   const renamed = await renameNote(env.notes.rename, { path: oldPath, name, expectedBlobSha: before.blob_sha as string });
@@ -320,7 +397,7 @@ async function fileQuickNoteTool(env: VaultWriteEnv, args: Args): Promise<VaultM
   const triage = await env.notes.save.loadNote(TRIAGE_NOTE_PATH);
   if (!triage) throw new VaultRefused('Quick note triage has no quick notes waiting.');
   const section = pickSection(parseQuickSections(triage.body), wanted);
-  const into = text(args, 'into_note_ref') ? await ownNote(env, idOf(args, 'into_note_ref', 'note')) : null;
+  const into = text(args, 'into_note_ref') ? await noteNamed(env, args, 'into_note_ref') : null;
   if (into && isTriageNotePath(into.path as string)) throw new VaultRefused('A quick note cannot be filed into Quick note triage itself.');
 
   const filed = await fileQuickNote(
@@ -423,7 +500,7 @@ async function renameMayaQuestion(env: VaultWriteEnv, args: Args): Promise<Vault
 
   let query = env.core.from('conversations').select(THREAD_COLUMNS).eq('user_id', env.userId).eq('voice', 'maya');
   if (text(args, 'thread_ref')) query = query.eq('id', idOf(args, 'thread_ref', 'thread'));
-  else if (text(args, 'note_ref')) query = query.eq('subject_ref', toRef('obsidian.notes', idOf(args, 'note_ref', 'note')));
+  else if (text(args, 'note_ref')) query = query.eq('subject_ref', toRef('obsidian.notes', (await noteNamed(env, args, 'note_ref')).id as string));
   else throw new VaultRefused('Name the thread: thread_ref, or note_ref for the note it is about.');
   const { data: found, error: readError } = await query.maybeSingle();
   if (readError) throw new Error(`Reading the thread failed: ${readError.message}`);
@@ -560,7 +637,7 @@ async function saveTranscript(env: VaultWriteEnv, args: Args): Promise<VaultMade
 // The tools
 // ---------------------------------------------------------------------------
 
-const NOTE_REF = { type: 'string', description: 'The obsidian.notes ref a lookup returned for the note.' } as const;
+const NOTE_REF = { type: 'string', description: "The obsidian.notes ref a lookup returned for the note, or the note's whole path in the vault." } as const;
 const COURSE_TEXT = (what: string) => ({ type: 'string', description: `${what}. An empty string clears it.` }) as const;
 
 export const VAULT_WRITES: readonly VaultWrite[] = [
@@ -591,7 +668,7 @@ export const VAULT_WRITES: readonly VaultWrite[] = [
     ),
     modules: ['vault'],
     description:
-      'Change the text of one of their vault notes, when they ask. Give append to add text at the note\'s foot, or body to replace the whole text (without the frontmatter, which is kept as it is). Name the note by the obsidian.notes ref a lookup returned. A note changed in Obsidian since the last sync is refused.',
+      'Change the text of one of their vault notes, when they ask. Give append to add text at the note\'s foot, or body to replace the whole text (without the frontmatter, which is kept as it is). Name the note by the obsidian.notes ref a lookup returned. When the note changed in Obsidian since the last sync, the vault is synced first: an append goes at the foot of the new text, and a whole new body is refused, to be written again against the new text.',
     input_schema: {
       type: 'object',
       properties: {
@@ -777,6 +854,7 @@ export const VAULT_WRITE_TOOLS: readonly DashWriteTool<DashWriteResult>[] = VAUL
       core: await ctx.db('core'),
       you: await ctx.db('you'),
       notes: vaultNotePorts(vault, ctx.userId),
+      catchUp: vaultCatchUp(ctx.userId),
     };
     const made = await runVaultWrite(write, env, input);
     if ('ok' in made) return made;

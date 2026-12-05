@@ -33,6 +33,7 @@ import { GOALS_WRITES, runGoalsWrite } from '@/lib/dash/goals-writes';
 import { YOU_WRITES, reachOutRules, runYouWrite } from '@/lib/dash/you-writes';
 import { SHOPPING_OFF, SHOPPING_WRITES, runShoppingWrite, shoppingOn } from '@/lib/dash/shopping-writes';
 import { VAULT_WRITES, runVaultWrite, vaultNotePorts, vaultSwitchedOff } from '@/lib/dash/vault-writes';
+import { vaultCatchUp } from '@/lib/dash/vault-catch-up';
 import { JOBS_OFF, JOBS_WRITES, jobsEnv, runJobsWrite } from '@/lib/dash/jobs-writes';
 import { insertTask } from '@/lib/todo/tasks/write';
 import { THREAD_TOOLS } from './thread-writes';
@@ -674,6 +675,7 @@ const VAULT_TOOLS: readonly ConnectorWriteTool[] = VAULT_WRITES.map((write) => (
       core: await ctx.db('core'),
       you: await ctx.db('you'),
       notes: vaultNotePorts(vault, ctx.userId),
+      catchUp: vaultCatchUp(ctx.userId),
     };
     const made = await runVaultWrite(write, env, input);
     if ('ok' in made) throw new AskInputError(made.error);

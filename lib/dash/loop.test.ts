@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type Anthropic from '@anthropic-ai/sdk';
 import { OPUS } from '@/lib/core/models';
 import { PROGRESS_NOTES_BETA } from '@/lib/learn/graph/tool-call';
-import { answerSoFar, dateLine, hiddenText, LOOK_FIRST, NOTES_ONLY, progressNotes, runDash, type DashContext, type DashVoice } from './loop';
+import { answerSoFar, dateLine, emptyAnswer, hiddenText, LOOK_FIRST, NOTES_ONLY, progressNotes, runDash, type DashContext, type DashVoice } from './loop';
 import { dashTool, type DashWriteTool } from './registry';
 import { rowsOfSet, type DashSeen } from './sets';
 
@@ -501,6 +501,73 @@ describe('an answer written out of sight (plan #2937.1, 4 November 2026)', () =>
     const answer = await runDash({ voice: think, context, turns: question, today: '2026-11-04', execute, anthropicApiKey: 'k', client: stub });
     expect(sent).toHaveLength(5);
     expect(answer).toMatchObject({ ok: true, stop: 'unfinished', citations: [row] });
+  });
+
+  // The finish tool called with an empty answer field: the words stayed in a
+  // progress note (plan #2937.1), as the full-picture job-search answer failed
+  // on 1 December (case 71b0bc38), where the fallback then listed ten ids.
+  const emptyAnswered = (thinking = '') => ({
+    content: [
+      { type: 'thinking', thinking, signature: 'sig' },
+      { type: 'tool_use', id: 'a1', name: 'answer', input: { answer: '', cited: [] } },
+    ],
+    stop_reason: 'tool_use',
+    usage: { ...USAGE, output_tokens: 7350 },
+  });
+
+  it('asks once more when the answer call came through empty, and the real answer comes back', async () => {
+    const real = `Here is the full picture of your search.${' A company and its stage.'.repeat(60)}`;
+    const { stub, sent } = recording([
+      ...threeLookups,
+      emptyAnswered('The full picture: every company and stage.'),
+      call('a2', 'answer', { answer: real, cited: [] }),
+    ]);
+    const answer = await runDash({ voice: think, context, turns: question, today: '2026-12-01', execute, anthropicApiKey: 'k', client: stub });
+
+    expect(answer).toMatchObject({ ok: true, stop: 'answered', body: real });
+    expect(sent).toHaveLength(5);
+    // Tool choice never changes, so the cache holds.
+    expect(sent.map((s) => s.tool_choice.type)).toEqual(['auto', 'auto', 'auto', 'auto', 'auto']);
+    // The re-ask is the call before it plus one system message, and the empty
+    // call is never echoed back.
+    expect(sent[4].messages.slice(0, -1)).toEqual(sent[3].messages);
+    expect(sent[4].messages.at(-1)).toEqual({ role: 'system', content: emptyAnswer('answer') });
+    expect(JSON.stringify(sent[4].messages)).not.toContain('"answer":""');
+  });
+
+  it('keeps the progress notes as an unfinished answer when the empty answer repeats', async () => {
+    const { stub, sent } = recording([
+      ...threeLookups,
+      emptyAnswered('Every company and what it is waiting on.'),
+      emptyAnswered('Short.'),
+    ]);
+    const answer = await runDash({ voice: think, context, turns: question, today: '2026-12-01', execute, anthropicApiKey: 'k', client: stub });
+    expect(sent).toHaveLength(5);
+    expect(answer).toMatchObject({
+      ok: true,
+      stop: 'unfinished',
+      body: `Every company and what it is waiting on.\n\n${NOTES_ONLY}`,
+    });
+  });
+
+  it('answers in words when the answer call came through empty beside a change', async () => {
+    const withWrite = {
+      content: [
+        { type: 'thinking', thinking: 'I added it.', signature: 'sig' },
+        { type: 'tool_use', id: 'w1', name: 'add_goal', input: { title: 'Run a marathon' } },
+        { type: 'tool_use', id: 'a1', name: 'answer', input: { answer: '', cited: [] } },
+      ],
+      stop_reason: 'tool_use',
+      usage: USAGE,
+    };
+    const { stub, sent } = recording([withWrite]);
+    const write = vi.fn(async () => ({ ok: true as const, rows: [], note: 'Done: Dash added the goal. It shows under Goals.' }));
+    const withGoal: DashVoice = { model: OPUS, system: 'Rules.', tools: [dashTool('todos')!, ADD_GOAL] };
+    const answer = await runDash({ voice: withGoal, context, turns, today: '2026-12-01', execute, write, anthropicApiKey: 'k', client: stub });
+    // The change was made once, and its summary is the answer; no re-ask.
+    expect(sent).toHaveLength(1);
+    expect(write).toHaveBeenCalledTimes(1);
+    expect(answer).toMatchObject({ ok: true, stop: 'answered', body: 'I added the goal.' });
   });
 
   it('asks a model without progress notes for nothing extra', async () => {

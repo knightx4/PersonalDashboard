@@ -206,7 +206,11 @@ when you see a cause of failure that one fix will not remove.
    tool definitions (October 2026). Offer the tools a question needs, by
    workspace or by a cheap first pass, rather than all of them. Measure with
    the health's `avgPromptTokens` before and after; the alert is at 85,000
-   (`PROMPT_TOKENS_ALERT`) and the aim is under 30,000.
+   (`PROMPT_TOKENS_ALERT`) and the aim is under 30,000. Since 23 November
+   that average covers thread and goal replies too (`DASH_ANSWER_OPERATIONS`
+   in `lib/dash/quality/health.ts`); before then it read only Ask, so the
+   zeros from 10 to 22 November mean Ask went unused, not a smaller prompt.
+   Thread replies on 19 November averaged 93,109 tokens (max 103,083).
 2. ~~**No lookup may hang or fail opaquely.**~~ Done 14 November:
    `executeAskTool` (`lib/ask/tools.ts`) stops a lookup at `LOOKUP_TIME_MS`
    (20 seconds), retries once on a dropped connection or a 5xx
@@ -242,7 +246,16 @@ when you see a cause of failure that one fix will not remove.
    `partial` outcomes. Audit of 21 October 2026, still open:
    - The tool list a client loads is 109 tools, about 40,000 tokens: the
      catalogue of tables is repeated in list_rows, open_row, query_rows and
-     table_info (`lib/ask/tools.ts`). Name it once.
+     table_info (`lib/ask/tools.ts`). Name it once. Done 29 November for
+     open_row: its description listed all 57 openable tables with a `holds`
+     sentence each (6,246 characters, duplicating list_rows), though the model
+     always has the table from a prior result and the openable tables are in
+     its enum. The prose is gone; the enum stays, and the description points
+     to list_rows and table_info for what each holds (~1,700 tokens off every
+     Ask prompt and every connector tool list). Left: list_rows keeps the full
+     catalogue by design (the model picks among 96 tables by what they hold),
+     and the table-name enum still repeats in list_rows, query_rows and
+     table_info, where each tool's schema needs it to validate.
    - ~~Descriptions name tools the connector does not have.~~ Done 16
      November: the connector now has `change_todo`, `close_todo` and
      `move_roles`, and the last mentions of `search_mail` and
@@ -257,10 +270,12 @@ when you see a cause of failure that one fix will not remove.
      change and logs `connector write <tool> was not logged` to Vercel.
      Lookups still throw on a failed log, by design.
    - Partial failures still answer as clean: `agenda` drops the workspaces it
-     could not read, `recall` drops rows whose link failed while its totals
-     still count them, and `open_row` drops a thread it could not read. Say
-     what could not be read in the note, as `search` does, so the log and the
-     health see it.
+     could not read, and `recall` drops rows whose link failed while its
+     totals still count them. Say what could not be read in the note, as
+     `search` does ("Could not read: …."), so the log and the health see it.
+     Done 22 November: `open_row` says "Could not read: the comments under
+     this row." when its thread read fails, and the connector logs the open
+     as partial.
    - The connector counts every ref as seen (`seen: () => …` in
      `lib/connector/writes.ts`), so a write that takes two tables reads a
      bare id as the first. On 15 November `add_role_note` refused 11
@@ -282,9 +297,31 @@ when you see a cause of failure that one fix will not remove.
      that column anywhere in query_rows (`COLUMN_ALIASES` in
      `lib/ask/query.ts`: a role's posting_url is jd_url), and the note says
      so. Add a pair there when the health shows a guess repeated; a guess in
-     other units (pay_min against comp_min_cents) stays refused. Left:
-     a company name given to a uuid column still fails as "invalid input
-     syntax for type uuid", and other writes' refs still need the whole id.
+     other units (pay_min against comp_min_cents) stays refused. Done 30
+     November: a role's `url` reads as jd_url, the short name the posting link
+     was already aliased under as posting_url (three refused in a day: fitch,
+     blackrock, moodys). Done 4 December: a value on an id column that is
+     neither an id nor its first 8 characters (roles.company_id took
+     "middesk" on 29 November; contacts.id took "x" on 3 December, whose
+     count_only refusal came back with an empty reason) is refused before the
+     query, saying to filter the name or search (`idValue` in
+     `lib/ask/query.ts`). Done 5 December: job_search.applications filtered
+     by company_id (refused with a hint since 26 November, sent again twice
+     on 5 December) now reads the person's roles at that company and filters
+     role_id by them (`LINKED_COLUMN_FILTERS`). When a hint is ignored for a
+     week, make the tool take the call instead. Left: other writes' refs still need the whole id.
+     Done 21 November: the vault writes take a note's path (with or without
+     `.md`) as its ref (`noteNamed` in `lib/dash/vault-writes.ts`), and a
+     goal step that is not open says so in its search hit ("Step · done ·
+     …"), after a client tried to close two steps done for weeks. Done 24
+     November: a bare title with the folder dropped ("tenex ideas" for
+     "Inbox/tenex ideas.md", refused 23 November) now resolves by title in
+     `noteNamed`, and a title two notes share is refused with both paths.
+   - A note write the repository refuses as stale (edited in Obsidian
+     since the daily sync) now syncs the vault and appends on the new text
+     (`catchUp` in `lib/dash/vault-writes.ts`, 4 December; two appends to the
+     YOSA note were refused on 3 December). A whole new body is still
+     refused, after the sync, so nothing the person wrote is overwritten.
    - A connector failure is proven fixed for free: this session can call
      the Dash connector's own tools (`mcp__Dash__*`, loaded with
      ToolSearch), so re-send the failing read after the deploy instead of
@@ -300,7 +337,8 @@ when you see a cause of failure that one fix will not remove.
 8. **Keep it cheap.** The person does not want to pay for testing. Hold the
    monthly run under $1.50 (`cost_micros`), and the month's checks, by hand
    and monthly, under about $3 together (`core.model_spend`, operation
-   `check-dash-quality`). When the cases outgrow it, retire the oldest
+   `check-dash-quality`). November ran over: the 1 November run cost $3.68
+   and the month's checks $10.53 by the 12th. When the cases outgrow it, retire the oldest
    passing ones whose cause another case also covers (`active = false`,
    never deleted). Shrinking the prompt (item 1) also makes every case
    cheaper.
@@ -326,7 +364,8 @@ End with a short report, which reaches the person's phone:
 - the run's result (passed of cases, alerts) and whether the pipeline ran;
 - what you fixed, each in one line with its commit;
 - what is still open and why;
-- on Mondays, the last seven days: answers, thumbs down, pushback,
+- on Mondays, the last seven days (the health's `answers`, not `calls`,
+  counts answers; `connector.calls` counts connected apps): answers, thumbs down, pushback,
   unfinished answers, average prompt tokens and test spend, and whether each
   is getting better.
 

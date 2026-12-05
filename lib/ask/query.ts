@@ -1,5 +1,5 @@
 import { readableName, type Source } from '@/lib/sources/types';
-import { AskInputError, clip, idPrefixRange, MATCHED_SET_CAP, matchedNote, optionalString, type AskContext, type AskRow, type AskSchema, type AskToolResult } from './db';
+import { AskInputError, clip, idPrefixRange, isUuid, MATCHED_SET_CAP, matchedNote, optionalString, type AskContext, type AskRow, type AskSchema, type AskToolResult } from './db';
 import { asText, fallbackHref, LISTABLE, listableSource, ownerColumn, sourceWorkspace, viaTitle } from './list-rows';
 import { listableShapes, type TableColumn, type TableShape } from './table-info';
 
@@ -109,12 +109,138 @@ function likeEscaped(value: string): string {
  * calls refused in a day, nine in a week). Only names whose value is the very
  * same column belong here; a guess in other units (pay_min against
  * comp_min_cents, in cents) stays refused.
+ *
+ * Added 25 November from the connector's refused query_rows calls over 45
+ * days: an interview's round was asked for as round_number twice, and an
+ * application's submitted_at as applied_at and as sent_on; each names the very
+ * same value. A company given to applications (company_name) or a stage given
+ * to roles (pipeline_stage, status) stays refused, since those live on another
+ * table and a `linked` condition, not a column, reaches them.
+ *
+ * Added 26 November: a connected app filtered job_search.contacts by `name`,
+ * which the table keeps as full_name.
+ *
+ * Added 30 November: a connected app asked job_search.roles for `url` three
+ * times in a day (fitch, blackrock, moodys), the short name for the same
+ * posting link posting_url already reads as jd_url.
  */
 export const COLUMN_ALIASES: Record<string, Record<string, string>> = {
-  'job_search.roles': { posting_url: 'jd_url', description: 'jd_text' },
+  'job_search.roles': { posting_url: 'jd_url', url: 'jd_url', description: 'jd_text' },
+  'job_search.applications': { applied_at: 'submitted_at', sent_on: 'submitted_at' },
+  'job_search.interviews': { round_number: 'round' },
   'job_search.resume_versions': { content: 'text_content' },
+  'job_search.contacts': { name: 'full_name' },
   'core.conversation_turns': { content: 'body', text: 'body' },
 };
+
+/**
+ * A value a client keeps naming for an enum column, with the real value it
+ * means. A guess in `where` is refused, not remapped, because it changes which
+ * rows come back (checkEnumValue) — but a named synonym is not a guess: it
+ * means one of the column's values and nothing else, the way COLUMN_ALIASES is
+ * one real column and nothing else. posting_status is open, closed or unknown;
+ * a posting the model calls "expired", "removed", "inactive" or "closed" is the
+ * one value closed, so query_rows reads it as closed and says so, rather than
+ * refusing it a second and third day running (connector calls 8f2b811e and
+ * 741e9ecc on 1 December, after migration 0318 named the values and the model
+ * still sent "expired"). A value the enum has is never aliased, and a value
+ * that is neither is still refused.
+ */
+export const ENUM_VALUE_ALIASES: Record<string, Record<string, Record<string, string>>> = {
+  'job_search.roles': {
+    posting_status: { expired: 'closed', removed: 'closed', inactive: 'closed', gone: 'closed', dead: 'closed' },
+  },
+};
+
+/**
+ * A column a client keeps naming for a value that lives on a table this one
+ * links to, with the path that reaches it. A `linked` condition tests only
+ * whether a linked row is there, not its value, so filtering by the other
+ * table's column takes two calls; the error lists this table's columns and
+ * then says how to get there. Added 26 November: a connected app filtered
+ * job_search.applications by company_id, which is the role's company, not the
+ * application's (company_name was refused the same way before).
+ */
+export const LINKED_COLUMN_HINTS: Record<string, Record<string, string>> = {
+  'job_search.applications': {
+    company_id:
+      "an application's company is its role's: query job_search.roles with company_id for the role ids, then this table with role_id one_of them",
+    company_name:
+      "an application's company is its role's: find the company id in job_search.companies, query job_search.roles with that company_id for the role ids, then this table with role_id one_of them",
+  },
+};
+
+/**
+ * A column a client names on a table that does not hold it, which a lookup of
+ * the linked table turns into a filter this table can take. A client filtering
+ * job_search.applications by company_id means the applications whose role is
+ * at that company; the hint in LINKED_COLUMN_HINTS (26 November) said to ask
+ * the roles first, and connected apps sent company_id again on 5 December. Now
+ * the lookup reads the person's roles at that company and filters role_id by
+ * them, and the note says so. Only equals and one_of on an id are read this
+ * way; any other op still meets the hint.
+ */
+export const LINKED_COLUMN_FILTERS: Record<string, Record<string, { through: string; key: string; column: string }>> = {
+  'job_search.applications': {
+    company_id: { through: 'job_search.roles', key: 'role_id', column: 'company_id' },
+  },
+};
+
+/**
+ * The where with each LINKED_COLUMN_FILTERS condition replaced by its key
+ * filter, read from the person's own rows of the linked table. `none` is set
+ * when a condition reaches no linked row, so nothing can match.
+ */
+async function throughLinked(
+  ctx: AskContext,
+  table: string,
+  raw: unknown,
+  shapes: Map<string, TableShape>,
+): Promise<{ where: unknown; notes: string[]; none: boolean }> {
+  const filters = LINKED_COLUMN_FILTERS[table];
+  if (!filters || !Array.isArray(raw)) return { where: raw, notes: [], none: false };
+  const notes: string[] = [];
+  let none = false;
+  const where: unknown[] = [];
+  for (const [i, item] of raw.entries()) {
+    const c = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+    const name = typeof c.column === 'string' ? c.column.trim() : '';
+    const filter = filters[name];
+    if (!filter || (c.op !== 'equals' && c.op !== 'one_of')) {
+      where.push(item);
+      continue;
+    }
+    const otherColumns = new Map((shapes.get(filter.through)?.columns ?? []).map((col) => [col.column, col]));
+    if (!otherColumns.has(filter.column)) {
+      where.push(item);
+      continue;
+    }
+    const [condition] = parseConditions([{ column: filter.column, op: c.op, value: c.value }], filter.through, otherColumns);
+    const source = listableSource(filter.through);
+    if (!source) {
+      where.push(item);
+      continue;
+    }
+    const [schema] = filter.through.split('.') as [AskSchema, string];
+    const client = await ctx.db(schema);
+    const query = applyCondition(
+      client.from(readableName(source)).select('id').eq(ownerColumn(source) as string, ctx.userId),
+      condition,
+    ).range(0, ONE_OF_MAX);
+    const { data, error } = await query;
+    if (error) throw new AskInputError(`Condition ${i + 1}: ${filter.through} refused the query: ${error.message}`);
+    const ids = ((data ?? []) as { id: string }[]).map((r) => r.id);
+    if (ids.length > ONE_OF_MAX) {
+      throw new AskInputError(`Condition ${i + 1}: more than ${ONE_OF_MAX} rows of ${filter.through} match ${name}; filter ${filter.key} by fewer of them.`);
+    }
+    notes.push(
+      `Read ${name} through ${filter.through}, since ${table} keeps no ${name}: ${ids.length} of the person's ${filter.through} rows matched, and ${filter.key} was filtered to ${ids.length === 1 ? 'that one' : 'those'}.`,
+    );
+    if (ids.length === 0) none = true;
+    else where.push({ column: filter.key, op: 'one_of', value: ids });
+  }
+  return { where, notes, none };
+}
 
 /** The column a name means in this table: itself, or the column it is an alias for. */
 export function columnName(columns: Map<string, TableColumn>, table: string, name: string): string | null {
@@ -140,14 +266,73 @@ function aliasNote(table: string, columns: Map<string, TableColumn>, input: Reco
   return `Read ${[...read].map(([from, to]) => `${from} as ${to}`).join(', ')}: ${table} keeps ${read.size === 1 ? 'that value' : 'those values'} under the second name.`;
 }
 
+/** "Read posting_status \"expired\" as closed." for each enum synonym the where named, or null. */
+function enumAliasNote(table: string, columns: Map<string, TableColumn>, input: Record<string, unknown>): string | null {
+  const aliases = ENUM_VALUE_ALIASES[table];
+  if (!aliases || !Array.isArray(input.where)) return null;
+  const read = new Set<string>();
+  for (const c of input.where) {
+    const name = (c as { column?: unknown } | null)?.column;
+    if (typeof name !== 'string') continue;
+    const real = columnName(columns, table, name.trim());
+    const column = real ? columns.get(real) : undefined;
+    const map = column ? aliases[column.column] : undefined;
+    if (!map) continue;
+    const values = (c as { value?: unknown }).value;
+    for (const v of Array.isArray(values) ? values : [values]) {
+      if (typeof v === 'string' && map[v] && !column!.values?.includes(v)) read.add(`${column!.column} "${v}" as ${map[v]}`);
+    }
+  }
+  return read.size === 0 ? null : `Read ${[...read].join(', ')}: ${table} keeps no such value, and that is the one it means.`;
+}
+
 function columnOf(columns: Map<string, TableColumn>, table: string, name: unknown, what: string): TableColumn {
   if (typeof name !== 'string' || !name.trim()) throw new AskInputError(`${what} must name a column.`);
   const real = columnName(columns, table, name.trim());
   const column = real ? columns.get(real) : undefined;
   if (!column) {
-    throw new AskInputError(`${table} has no column ${name.trim()}. Its columns: ${[...columns.keys()].join(', ')}.`);
+    const hint = LINKED_COLUMN_HINTS[table]?.[name.trim()];
+    const reach = hint ? ` To filter by ${name.trim()}, ${hint}.` : '';
+    throw new AskInputError(`${table} has no column ${name.trim()}.${reach} Its columns: ${[...columns.keys()].join(', ')}.`);
   }
   return column;
+}
+
+/**
+ * The value an enum condition really filters by. A value the column has is
+ * kept. A named synonym (ENUM_VALUE_ALIASES) is read as the one value it means,
+ * the way a column alias is read as the one column it means. Any other value is
+ * refused before the query runs, named against the ones the column does have,
+ * so the model picks a real one rather than meeting a raw "invalid input value
+ * for enum" from the database (migration 0318: a connected app filtered
+ * posting_status by "expired", which the type does not take, three times in a
+ * day). A guess is never remapped, since it would change which rows come back.
+ */
+function enumValue(table: string, column: TableColumn, where: string, value: Scalar): Scalar {
+  if (!column.values || column.values.length === 0) return value;
+  if (typeof value === 'string') {
+    if (column.values.includes(value)) return value;
+    const alias = ENUM_VALUE_ALIASES[table]?.[column.column]?.[value];
+    if (alias && column.values.includes(alias)) return alias;
+  }
+  throw new AskInputError(`${where}: ${column.column} does not have the value "${value}". It takes one of: ${column.values.join(', ')}.`);
+}
+
+/**
+ * A value an id column can be filtered by: a whole id, or its first 8 or more
+ * characters (idPrefixRange). Anything else is refused before the query runs.
+ * The database refuses it too, but a count_only query asks for no body, so
+ * its refusal came back with no reason: on 3 December 2026 a connected app's
+ * one_of over contact ids "39babf60-0000" and "x" failed as "refused the
+ * query: " with nothing after it, and on 29 November roles.company_id took a
+ * company's slug, "middesk".
+ */
+function idValue(column: TableColumn, where: string, value: Scalar): Scalar {
+  if (column.type !== 'uuid') return value;
+  if (typeof value === 'string' && (isUuid(value.trim()) || idPrefixRange(value))) return value;
+  throw new AskInputError(
+    `${where}: ${column.column} holds ids, and "${value}" is not one. Give a row's id as a lookup returned it, or its first 8 characters; to find a row by its name, filter the name column or use search.`,
+  );
 }
 
 /** The conditions as given, checked against the table's columns. */
@@ -167,7 +352,8 @@ export function parseConditions(raw: unknown, table: string, columns: Map<string
       if (!Array.isArray(values) || values.length === 0 || values.length > ONE_OF_MAX || !values.every(isScalar)) {
         throw new AskInputError(`Condition ${i + 1} (one_of) needs value as a list of 1 to ${ONE_OF_MAX} values.`);
       }
-      return { ...base, value: values };
+      const resolved = values.map((value) => idValue(column, `Condition ${i + 1} (one_of)`, enumValue(table, column, `Condition ${i + 1} (one_of)`, value)));
+      return { ...base, value: [...new Set(resolved)] };
     }
     if (!isScalar(c.value)) {
       throw new AskInputError(`Condition ${i + 1} (${op}) needs a value. For a column with nothing in it, use empty.`);
@@ -175,7 +361,7 @@ export function parseConditions(raw: unknown, table: string, columns: Map<string
     if (op === 'contains' && typeKind(column.type) === 'other') {
       throw new AskInputError(`contains works on text and list columns; ${column.column} is ${column.type}. Use equals or one_of.`);
     }
-    return { ...base, value: c.value };
+    return { ...base, value: idValue(column, `Condition ${i + 1} (${op})`, enumValue(table, column, `Condition ${i + 1} (${op})`, c.value)) };
   });
 }
 
@@ -389,6 +575,22 @@ export async function queryRowsLookup(ctx: AskContext, input: Record<string, unk
   const columns = new Map((shapes.get(table)?.columns ?? []).map((c) => [c.column, c]));
   if (columns.size === 0) throw new Error(`${table}: no columns came back from ask_table_columns`);
 
+  const through = await throughLinked(ctx, table, input.where, shapes);
+  const result = await queried(ctx, input, table, source, shapes, columns, through.where, through.none);
+  if (!result.ok || through.notes.length === 0) return result;
+  return { ...result, note: [...through.notes, result.note].filter(Boolean).join(' ') };
+}
+
+async function queried(
+  ctx: AskContext,
+  input: Record<string, unknown>,
+  table: string,
+  source: Source,
+  shapes: Map<string, TableShape>,
+  columns: Map<string, TableColumn>,
+  where: unknown,
+  none: boolean,
+): Promise<AskToolResult> {
   const open = new Set(
     LISTABLE.filter((s) => {
       const w = sourceWorkspace(s);
@@ -396,13 +598,21 @@ export async function queryRowsLookup(ctx: AskContext, input: Record<string, unk
     }).map((s) => s.table),
   );
   const conditions: Condition[] = [
-    ...parseConditions(input.where, table, columns),
+    ...parseConditions(where, table, columns),
     ...parseLinked(input.linked, table, shapes, open, ctx.userId),
   ];
   const embeds = linkedEmbeds(conditions);
   const groupBy = input.group_by === undefined || input.group_by === null ? null : columnOf(columns, table, input.group_by, 'group_by');
   const countOnly = input.count_only === true;
   if (groupBy && countOnly) throw new AskInputError('Give group_by or count_only, not both: group_by already counts.');
+  if (none) {
+    return {
+      ok: true,
+      rows: [],
+      totals: groupBy ? { matched: 0, shown: 0, group_by: groupBy.column, groups: [] } : { matched: 0, shown: 0 },
+      note: `Nothing in ${table} can match, so none was read.`,
+    };
+  }
 
   const [schema, name] = table.split('.') as [AskSchema, string];
   const owner = ownerColumn(source) as string;
@@ -576,6 +786,7 @@ async function listed(
   const notes = [
     `Read ${what} in ${table}, by ${order}: ${matchedNote(matched, rows.length)}.`,
     aliasNote(table, columns, input),
+    enumAliasNote(table, columns, input),
     unknown.length > 0
       ? `Left out ${unknown.join(', ')}: ${table} has no column of ${unknown.length === 1 ? 'that name' : 'those names'}. Its columns: ${[...columns.keys()].join(', ')}.`
       : null,

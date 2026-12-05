@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { ModuleId } from '@/lib/modules';
 import type { SearchHit, SearchSource } from '@/lib/search/sources';
 import { citationsOf, type AskContext, type AskDb, type AskSchema, type SchemaClient } from './db';
+import { unreadIn } from '@/lib/connector/calls';
 import { OPENABLE } from './lookups';
 import { ASK_TOOLS, ASK_TOOL_NAMES, LOOKUP_TIME_MS, executeAskTool, isTransientDbError } from './tools';
 
@@ -184,6 +185,7 @@ const APPLICATION_COLUMNS = [
   { table: 'job_search.applications', column: 'excitement', type: 'integer', nullable: true },
   { table: 'job_search.applications', column: 'next_action', type: 'text', nullable: true },
   { table: 'job_search.applications', column: 'cover_letter', type: 'text', nullable: true },
+  { table: 'job_search.applications', column: 'submitted_at', type: 'timestamp with time zone', nullable: true },
   { table: 'job_search.applications', column: 'created_at', type: 'timestamp with time zone', nullable: false },
 ];
 
@@ -214,7 +216,19 @@ function fakeRpc(tables: Tables, calls: RpcCall[], owner = false) {
             { table: 'job_search.roles', column: 'user_id', type: 'uuid', nullable: false },
             { table: 'job_search.roles', column: 'title', type: 'text', nullable: false },
             { table: 'job_search.roles', column: 'jd_url', type: 'text', nullable: true },
+            { table: 'job_search.roles', column: 'company_id', type: 'uuid', nullable: true },
             { table: 'job_search.roles', column: 'created_at', type: 'timestamp with time zone', nullable: false },
+            { table: 'job_search.interviews', column: 'id', type: 'uuid', nullable: false },
+            { table: 'job_search.interviews', column: 'user_id', type: 'uuid', nullable: false },
+            { table: 'job_search.interviews', column: 'application_id', type: 'uuid', nullable: false },
+            { table: 'job_search.interviews', column: 'round', type: 'integer', nullable: true },
+            { table: 'job_search.interviews', column: 'notes', type: 'text', nullable: true },
+            { table: 'job_search.interviews', column: 'created_at', type: 'timestamp with time zone', nullable: false },
+            { table: 'job_search.contacts', column: 'id', type: 'uuid', nullable: false },
+            { table: 'job_search.contacts', column: 'user_id', type: 'uuid', nullable: false },
+            { table: 'job_search.contacts', column: 'full_name', type: 'text', nullable: false },
+            { table: 'job_search.contacts', column: 'company_id', type: 'uuid', nullable: true },
+            { table: 'job_search.contacts', column: 'created_at', type: 'timestamp with time zone', nullable: false },
           ],
           links: [
             { table: 'job_search.applications', column: 'role_id', ref_table: 'job_search.roles', ref_column: 'id' },
@@ -393,6 +407,19 @@ describe('the tool definitions', () => {
     }
   });
 
+  it('name the openable tables once, in open_row’s enum, not again as prose (dash-quality backlog items 1, 6)', () => {
+    const openRow = ASK_TOOLS.find((t) => t.name === 'open_row')!;
+    const table = (openRow.input_schema.properties as Record<string, { enum?: string[] }>).table;
+    // The enum still carries every openable table, so the model loses no capability.
+    expect([...(table.enum ?? [])].sort()).toEqual(OPENABLE.map((s) => s.table).sort());
+    // The description no longer repeats each table's "holds" sentence, which
+    // list_rows and table_info already carry: it points there instead. It was
+    // ~8,000 characters with the catalogue embedded.
+    expect(openRow.description!.length).toBeLessThan(1000);
+    expect(openRow.description).not.toContain(OPENABLE[0].holds);
+    expect(openRow.description).toMatch(/list_rows|table_info/);
+  });
+
   it('refuse a tool that does not exist, and a workspace that is off', async () => {
     const ctx = context({}, { enabledModules: ['shopping'] });
     expect(await executeAskTool('run_sql', {}, ctx)).toEqual({
@@ -553,6 +580,25 @@ describe('open_row', () => {
     );
     const bare = await executeAskTool('open_row', { table: 'obsidian.notes', ref: 'Work/Leaving.md' }, context(tables));
     expect(expectLinkedRows(bare)[0].detail).not.toHaveProperty('comments');
+  });
+
+  it('says when the comments under the row could not be read, rather than answering as if there were none', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const rows = fakeDb(tables);
+    const failingCore: AskDb = async (schema) =>
+      schema === 'core'
+        ? ({
+            from: () => {
+              throw new Error('connection reset');
+            },
+          } as unknown as SchemaClient)
+        : rows(schema);
+    const result = await executeAskTool('open_row', { table: 'obsidian.notes', ref: 'Work/Leaving.md' }, context(tables, { db: failingCore }));
+    expect(expectLinkedRows(result)[0].detail).not.toHaveProperty('comments');
+    expect(result.ok && result.note).toContain('Could not read: the comments under this row.');
+    expect(unreadIn(result.ok ? result.note : undefined)).toBe('Could not read: the comments under this row.');
+    const clean = await executeAskTool('open_row', { table: 'obsidian.notes', ref: 'Work/Leaving.md' }, context(tables));
+    expect(clean.ok && clean.note).toBeFalsy();
   });
 
   it('refuses a table it cannot open', async () => {
@@ -1602,6 +1648,135 @@ describe('query_rows (plan #2109.4)', () => {
     expect(rows[0].detail).toEqual({ jd_url: 'https://jobs.example.com/metaview/1' });
     expect(result.ok && result.note).toContain('Read posting_url as jd_url');
     expect(result.ok && result.note).not.toContain('Left out');
+  });
+
+  it('reads a role filtered by url as jd_url, in where and columns (30 November)', async () => {
+    const roles: Tables = {
+      'job_search.roles': [
+        { id: ROLE, user_id: ME, title: 'Analyst at Fitch', jd_url: 'https://jobs.example.com/fitch/1', created_at: '2026-11-01' },
+        { id: `${ROLE.slice(0, -2)}c2`, user_id: ME, title: 'Analyst at Savvy', jd_url: 'https://jobs.example.com/savvy/2', created_at: '2026-11-02' },
+        { id: `${ROLE.slice(0, -2)}c3`, user_id: THEM, title: 'Not mine', jd_url: 'https://jobs.example.com/fitch/3', created_at: '2026-11-03' },
+      ],
+    };
+    const result = await executeAskTool(
+      'query_rows',
+      { table: 'job_search.roles', where: [{ column: 'url', op: 'contains', value: 'fitch' }], columns: ['title', 'url'] },
+      context(roles),
+    );
+    const rows = expectLinkedRows(result);
+    expect(rows.map((r) => r.title)).toEqual(['Analyst at Fitch']);
+    expect(rows[0].detail).toEqual({ jd_url: 'https://jobs.example.com/fitch/1' });
+    expect(result.ok && result.note).toContain('Read url as jd_url');
+    expect(result.ok && result.note).not.toContain('has no column');
+  });
+
+  it('reads an application submit date asked for as applied_at or sent_on (25 November)', async () => {
+    const applied = (n: number, submitted: string | null) => app(n, ME, 'applied', { submitted_at: submitted });
+    const result = await executeAskTool(
+      'query_rows',
+      {
+        table: 'job_search.applications',
+        where: [{ column: 'applied_at', op: 'not_empty' }],
+        order: { column: 'sent_on', ascending: true },
+        columns: ['applied_at'],
+      },
+      context({
+        'job_search.roles': [{ id: ROLE, user_id: ME, title: 'Designer at Acme' }],
+        'job_search.applications': [applied(1, '2026-10-20'), applied(2, '2026-10-10'), applied(3, null)],
+      }),
+    );
+    const rows = expectLinkedRows(result);
+    expect(rows.map((r) => r.detail)).toEqual([{ submitted_at: '2026-10-10' }, { submitted_at: '2026-10-20' }]);
+    expect(result.ok && result.note).toContain('Read applied_at as submitted_at, sent_on as submitted_at');
+    expect(result.ok && result.note).not.toContain('has no column');
+  });
+
+  it('reads an interview round asked for as round_number (25 November)', async () => {
+    const APP = '00000000-0000-4000-8000-0000000003a1';
+    const interview = (n: number, userId: string, round: number): Row => ({
+      id: `00000000-0000-4000-8000-0000000003${String(n).padStart(2, '0')}`,
+      user_id: userId,
+      application_id: APP,
+      round,
+      notes: `Round ${round} notes`,
+      created_at: `2026-11-0${n}`,
+    });
+    const result = await executeAskTool(
+      'query_rows',
+      {
+        table: 'job_search.interviews',
+        where: [{ column: 'round_number', op: 'greater', value: 1 }],
+        columns: ['round_number', 'notes'],
+      },
+      context({
+        'job_search.applications': [{ id: APP, user_id: ME, role_id: ROLE, status: 'interviewing' }],
+        'job_search.roles': [{ id: ROLE, user_id: ME, title: 'Designer at Acme' }],
+        'job_search.interviews': [interview(1, ME, 1), interview(2, ME, 2), interview(3, THEM, 2)],
+      }),
+    );
+    const rows = expectLinkedRows(result);
+    expect(rows.map((r) => r.title)).toEqual(['Round 2 notes']);
+    expect(rows.map((r) => r.detail)).toEqual([{ round: '2' }]);
+    expect(result.ok && result.note).toContain('Read round_number as round');
+  });
+
+  it('reads a contact filtered by name as full_name (26 November)', async () => {
+    const CONTACT = '00000000-0000-4000-8000-0000000004c1';
+    const result = await executeAskTool(
+      'query_rows',
+      { table: 'job_search.contacts', where: [{ column: 'name', op: 'contains', value: 'Michael' }], columns: ['name'] },
+      context({
+        'job_search.contacts': [
+          { id: CONTACT, user_id: ME, full_name: 'Michael Vrabel', company_id: null, created_at: '2026-11-01' },
+          { id: `${CONTACT.slice(0, -2)}c2`, user_id: ME, full_name: 'Dana Reed', company_id: null, created_at: '2026-11-02' },
+          { id: `${CONTACT.slice(0, -2)}c3`, user_id: THEM, full_name: 'Michael Other', company_id: null, created_at: '2026-11-03' },
+        ],
+      }),
+    );
+    const rows = expectLinkedRows(result);
+    expect(rows.map((r) => r.title)).toEqual(['Michael Vrabel']);
+    expect(result.ok && result.note).toContain('Read name as full_name');
+    expect(result.ok && result.note).not.toContain('has no column');
+  });
+
+  it("reads applications filtered by company_id through the person's roles at that company (5 December)", async () => {
+    const ACME = '6784159f-8eb7-442b-8b99-ddf5fb21d2d3';
+    const OTHER_ROLE = '00000000-0000-4000-8000-0000000000c2';
+    const THEIR_ROLE = '00000000-0000-4000-8000-0000000000c3';
+    const withCompanies: Tables = {
+      'job_search.roles': [
+        { id: ROLE, user_id: ME, title: 'Designer at Acme', company_id: ACME },
+        { id: OTHER_ROLE, user_id: ME, title: 'Analyst at Beta', company_id: null },
+        { id: THEIR_ROLE, user_id: THEM, title: 'Designer at Acme', company_id: ACME },
+      ],
+      'job_search.applications': [
+        app(1, ME, 'applied'),
+        app(2, ME, 'applied', { role_id: OTHER_ROLE }),
+        app(3, THEM, 'applied', { role_id: THEIR_ROLE }),
+      ],
+    };
+    const ask = (where: unknown[], extra: Record<string, unknown> = {}) =>
+      executeAskTool('query_rows', { table: 'job_search.applications', where, ...extra }, context(withCompanies));
+
+    const byId = await ask([{ column: 'company_id', op: 'equals', value: ACME }]);
+    expect(expectLinkedRows(byId).map((r) => r.title)).toEqual(['Next 1']);
+    expect(byId.ok && byId.note).toContain('Read company_id through job_search.roles');
+    expect(byId.ok && byId.note).not.toContain('has no column');
+
+    const byPrefix = await ask([{ column: 'company_id', op: 'equals', value: ACME.slice(0, 8) }], { count_only: true });
+    expect(byPrefix.ok && byPrefix.totals).toEqual({ matched: 1, shown: 0 });
+
+    const noRoles = await ask([{ column: 'company_id', op: 'equals', value: '11111111-1111-4111-8111-111111111111' }]);
+    expect(noRoles.ok && noRoles.totals).toEqual({ matched: 0, shown: 0 });
+    expect(noRoles.ok && noRoles.rows).toEqual([]);
+
+    const empty = await ask([{ column: 'company_id', op: 'empty' }]);
+    expect(empty.ok === false && empty.error).toContain('query job_search.roles with company_id for the role ids');
+  });
+
+  it('tells a client filtering applications by company name to go through the role (26 November)', async () => {
+    const byName = await run({ where: [{ column: 'company_name', op: 'equals', value: 'Ramp' }] });
+    expect(byName.ok === false && byName.error).toContain('find the company id in job_search.companies');
   });
 
   it('refuses a column the table does not have, wherever it is named', async () => {

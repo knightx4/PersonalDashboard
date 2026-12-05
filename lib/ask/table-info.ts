@@ -14,13 +14,14 @@ import { LISTABLE, listableSource, sourceWorkspace } from './list-rows';
  * the listable names and returns only those.
  */
 
-export type TableColumn = { column: string; type: string; nullable: boolean };
+/** `values` is an enum column's labels, in sort order; absent for every other column (migration 0318). */
+export type TableColumn = { column: string; type: string; nullable: boolean; values?: string[] };
 /** A foreign key from `column` of this table to `toColumn` of `table`, both listable. */
 export type TableLink = { column: string; table: string; toColumn: string };
 export type TableShape = { columns: TableColumn[]; links: TableLink[] };
 
 type Raw = {
-  columns?: { table: string; column: string; type: string; nullable: boolean }[];
+  columns?: { table: string; column: string; type: string; nullable: boolean; values?: string[] | null }[];
   links?: { table: string; column: string; ref_table: string; ref_column: string }[];
 };
 
@@ -39,7 +40,12 @@ export async function listableShapes(ctx: AskContext): Promise<Map<string, Table
   const out = new Map<string, TableShape>();
   for (const name of names) out.set(name, { columns: [], links: [] });
   for (const c of raw.columns ?? []) {
-    out.get(c.table)?.columns.push({ column: c.column, type: c.type, nullable: c.nullable });
+    out.get(c.table)?.columns.push({
+      column: c.column,
+      type: c.type,
+      nullable: c.nullable,
+      ...(c.values && c.values.length > 0 ? { values: c.values } : {}),
+    });
   }
   for (const l of raw.links ?? []) {
     if (!allowed.has(l.ref_table)) continue;
