@@ -170,6 +170,78 @@ export const LINKED_COLUMN_HINTS: Record<string, Record<string, string>> = {
   },
 };
 
+/**
+ * A column a client names on a table that does not hold it, which a lookup of
+ * the linked table turns into a filter this table can take. A client filtering
+ * job_search.applications by company_id means the applications whose role is
+ * at that company; the hint in LINKED_COLUMN_HINTS (26 November) said to ask
+ * the roles first, and connected apps sent company_id again on 5 December. Now
+ * the lookup reads the person's roles at that company and filters role_id by
+ * them, and the note says so. Only equals and one_of on an id are read this
+ * way; any other op still meets the hint.
+ */
+export const LINKED_COLUMN_FILTERS: Record<string, Record<string, { through: string; key: string; column: string }>> = {
+  'job_search.applications': {
+    company_id: { through: 'job_search.roles', key: 'role_id', column: 'company_id' },
+  },
+};
+
+/**
+ * The where with each LINKED_COLUMN_FILTERS condition replaced by its key
+ * filter, read from the person's own rows of the linked table. `none` is set
+ * when a condition reaches no linked row, so nothing can match.
+ */
+async function throughLinked(
+  ctx: AskContext,
+  table: string,
+  raw: unknown,
+  shapes: Map<string, TableShape>,
+): Promise<{ where: unknown; notes: string[]; none: boolean }> {
+  const filters = LINKED_COLUMN_FILTERS[table];
+  if (!filters || !Array.isArray(raw)) return { where: raw, notes: [], none: false };
+  const notes: string[] = [];
+  let none = false;
+  const where: unknown[] = [];
+  for (const [i, item] of raw.entries()) {
+    const c = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
+    const name = typeof c.column === 'string' ? c.column.trim() : '';
+    const filter = filters[name];
+    if (!filter || (c.op !== 'equals' && c.op !== 'one_of')) {
+      where.push(item);
+      continue;
+    }
+    const otherColumns = new Map((shapes.get(filter.through)?.columns ?? []).map((col) => [col.column, col]));
+    if (!otherColumns.has(filter.column)) {
+      where.push(item);
+      continue;
+    }
+    const [condition] = parseConditions([{ column: filter.column, op: c.op, value: c.value }], filter.through, otherColumns);
+    const source = listableSource(filter.through);
+    if (!source) {
+      where.push(item);
+      continue;
+    }
+    const [schema] = filter.through.split('.') as [AskSchema, string];
+    const client = await ctx.db(schema);
+    const query = applyCondition(
+      client.from(readableName(source)).select('id').eq(ownerColumn(source) as string, ctx.userId),
+      condition,
+    ).range(0, ONE_OF_MAX);
+    const { data, error } = await query;
+    if (error) throw new AskInputError(`Condition ${i + 1}: ${filter.through} refused the query: ${error.message}`);
+    const ids = ((data ?? []) as { id: string }[]).map((r) => r.id);
+    if (ids.length > ONE_OF_MAX) {
+      throw new AskInputError(`Condition ${i + 1}: more than ${ONE_OF_MAX} rows of ${filter.through} match ${name}; filter ${filter.key} by fewer of them.`);
+    }
+    notes.push(
+      `Read ${name} through ${filter.through}, since ${table} keeps no ${name}: ${ids.length} of the person's ${filter.through} rows matched, and ${filter.key} was filtered to ${ids.length === 1 ? 'that one' : 'those'}.`,
+    );
+    if (ids.length === 0) none = true;
+    else where.push({ column: filter.key, op: 'one_of', value: ids });
+  }
+  return { where, notes, none };
+}
+
 /** The column a name means in this table: itself, or the column it is an alias for. */
 export function columnName(columns: Map<string, TableColumn>, table: string, name: string): string | null {
   if (columns.has(name)) return name;
@@ -503,6 +575,22 @@ export async function queryRowsLookup(ctx: AskContext, input: Record<string, unk
   const columns = new Map((shapes.get(table)?.columns ?? []).map((c) => [c.column, c]));
   if (columns.size === 0) throw new Error(`${table}: no columns came back from ask_table_columns`);
 
+  const through = await throughLinked(ctx, table, input.where, shapes);
+  const result = await queried(ctx, input, table, source, shapes, columns, through.where, through.none);
+  if (!result.ok || through.notes.length === 0) return result;
+  return { ...result, note: [...through.notes, result.note].filter(Boolean).join(' ') };
+}
+
+async function queried(
+  ctx: AskContext,
+  input: Record<string, unknown>,
+  table: string,
+  source: Source,
+  shapes: Map<string, TableShape>,
+  columns: Map<string, TableColumn>,
+  where: unknown,
+  none: boolean,
+): Promise<AskToolResult> {
   const open = new Set(
     LISTABLE.filter((s) => {
       const w = sourceWorkspace(s);
@@ -510,13 +598,21 @@ export async function queryRowsLookup(ctx: AskContext, input: Record<string, unk
     }).map((s) => s.table),
   );
   const conditions: Condition[] = [
-    ...parseConditions(input.where, table, columns),
+    ...parseConditions(where, table, columns),
     ...parseLinked(input.linked, table, shapes, open, ctx.userId),
   ];
   const embeds = linkedEmbeds(conditions);
   const groupBy = input.group_by === undefined || input.group_by === null ? null : columnOf(columns, table, input.group_by, 'group_by');
   const countOnly = input.count_only === true;
   if (groupBy && countOnly) throw new AskInputError('Give group_by or count_only, not both: group_by already counts.');
+  if (none) {
+    return {
+      ok: true,
+      rows: [],
+      totals: groupBy ? { matched: 0, shown: 0, group_by: groupBy.column, groups: [] } : { matched: 0, shown: 0 },
+      note: `Nothing in ${table} can match, so none was read.`,
+    };
+  }
 
   const [schema, name] = table.split('.') as [AskSchema, string];
   const owner = ownerColumn(source) as string;

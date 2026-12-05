@@ -216,6 +216,7 @@ function fakeRpc(tables: Tables, calls: RpcCall[], owner = false) {
             { table: 'job_search.roles', column: 'user_id', type: 'uuid', nullable: false },
             { table: 'job_search.roles', column: 'title', type: 'text', nullable: false },
             { table: 'job_search.roles', column: 'jd_url', type: 'text', nullable: true },
+            { table: 'job_search.roles', column: 'company_id', type: 'uuid', nullable: true },
             { table: 'job_search.roles', column: 'created_at', type: 'timestamp with time zone', nullable: false },
             { table: 'job_search.interviews', column: 'id', type: 'uuid', nullable: false },
             { table: 'job_search.interviews', column: 'user_id', type: 'uuid', nullable: false },
@@ -1738,10 +1739,42 @@ describe('query_rows (plan #2109.4)', () => {
     expect(result.ok && result.note).not.toContain('has no column');
   });
 
-  it('tells a client filtering applications by company to go through the role (26 November)', async () => {
-    const byId = await run({ where: [{ column: 'company_id', op: 'equals', value: '6784159f-8eb7-442b-8b99-ddf5fb21d2d3' }] });
-    expect(byId).toEqual({ ok: false, error: expect.stringContaining('has no column company_id') });
-    expect(byId.ok === false && byId.error).toContain('query job_search.roles with company_id for the role ids');
+  it("reads applications filtered by company_id through the person's roles at that company (5 December)", async () => {
+    const ACME = '6784159f-8eb7-442b-8b99-ddf5fb21d2d3';
+    const OTHER_ROLE = '00000000-0000-4000-8000-0000000000c2';
+    const THEIR_ROLE = '00000000-0000-4000-8000-0000000000c3';
+    const withCompanies: Tables = {
+      'job_search.roles': [
+        { id: ROLE, user_id: ME, title: 'Designer at Acme', company_id: ACME },
+        { id: OTHER_ROLE, user_id: ME, title: 'Analyst at Beta', company_id: null },
+        { id: THEIR_ROLE, user_id: THEM, title: 'Designer at Acme', company_id: ACME },
+      ],
+      'job_search.applications': [
+        app(1, ME, 'applied'),
+        app(2, ME, 'applied', { role_id: OTHER_ROLE }),
+        app(3, THEM, 'applied', { role_id: THEIR_ROLE }),
+      ],
+    };
+    const ask = (where: unknown[], extra: Record<string, unknown> = {}) =>
+      executeAskTool('query_rows', { table: 'job_search.applications', where, ...extra }, context(withCompanies));
+
+    const byId = await ask([{ column: 'company_id', op: 'equals', value: ACME }]);
+    expect(expectLinkedRows(byId).map((r) => r.title)).toEqual(['Next 1']);
+    expect(byId.ok && byId.note).toContain('Read company_id through job_search.roles');
+    expect(byId.ok && byId.note).not.toContain('has no column');
+
+    const byPrefix = await ask([{ column: 'company_id', op: 'equals', value: ACME.slice(0, 8) }], { count_only: true });
+    expect(byPrefix.ok && byPrefix.totals).toEqual({ matched: 1, shown: 0 });
+
+    const noRoles = await ask([{ column: 'company_id', op: 'equals', value: '11111111-1111-4111-8111-111111111111' }]);
+    expect(noRoles.ok && noRoles.totals).toEqual({ matched: 0, shown: 0 });
+    expect(noRoles.ok && noRoles.rows).toEqual([]);
+
+    const empty = await ask([{ column: 'company_id', op: 'empty' }]);
+    expect(empty.ok === false && empty.error).toContain('query job_search.roles with company_id for the role ids');
+  });
+
+  it('tells a client filtering applications by company name to go through the role (26 November)', async () => {
     const byName = await run({ where: [{ column: 'company_name', op: 'equals', value: 'Ramp' }] });
     expect(byName.ok === false && byName.error).toContain('find the company id in job_search.companies');
   });
