@@ -64,10 +64,14 @@ Do not add clip minutes overall and do not drop an idea.
 One sitting on one idea, 8 to 25 minutes, never under 5. In this order
 unless the idea needs another:
 
-1. **Set-up** (text): the question this step answers and why it matters now,
-   tied to what the learner already has from earlier steps (by title, never
-   by a key or number). Two to four short paragraphs. Say whose clip is
-   coming and why that source.
+1. **Set-up** (text): open on the subject, never on the source. Say what
+   the step teaches and why it matters, tied to what the learner already has
+   from earlier steps (by title, never by a key or number). Then teach: state
+   the rules and ideas directly, as a tutor would say them, so the learner
+   understands the idea before the clip shows it. End with a short paragraph
+   on the video: who is speaking and what the clips show. Where a clip leaves
+   out a stretch worth seeing, teach its content here and offer the moment
+   token as an optional place to watch it.
 2. **The clip.**
 3. **What to take from it** (text): the idea stated plainly, then the
    mechanism. If the lecture got something wrong in this stretch, correct it
@@ -90,6 +94,18 @@ unless the idea needs another:
 
 Where a second source helps, add a short second clip with a sentence on
 what it adds.
+
+**Write a lesson, not notes about a video.** The notes describe what each
+lecture does; the step teaches the subject, and the lecture is one way of
+seeing it. A learner rejected an early course for exactly this: steps that
+opened on the speaker's credentials ("She is the one source that shows the
+whole rhythm on screen"), narrated the video ("She codes each feed line,
+oldest first, and two choices matter"), and wrote in note-speak ("You skip
+her coding stretch; here is what it holds"). Write the sentence a tutor would
+say aloud. State the rule instead of reporting that someone followed it.
+Leave out "here is what it holds", "X matters", "watch for", "worth
+knowing", "deserves its own line", and a colon or semicolon standing in for
+an explanation. Define a term in plain words where it is first used.
 
 ## Formulas, when the outline says `"maths": true`
 

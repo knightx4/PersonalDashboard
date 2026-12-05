@@ -108,7 +108,15 @@ limit twice with nine.
    they did not write, fix what is wrong in place, and keep it again with
    `--reviewed`.
 
-9. **Save**: `save <id>` with no file assembles the course from the outline
+9. **Edit**. Read the first two steps of the first stage yourself as the
+   learner would. If they read as notes about a video rather than a lesson
+   (they open on the speaker, narrate what the clip does, or use
+   note-speak), rewrite those two steps as a pilot, show the person, and
+   once they approve the voice send editors with [edit.md](edit.md), two or
+   three stages each. They change wording only; `numbers_same.py` in this
+   folder proves every number, moment token, clip and drawing is unchanged.
+
+10. **Save**: `save <id>` with no file assembles the course from the outline
    and the kept stages, checks it whole and marks it ready. `"ok": false`
    lists what failed; fix the stage it names (`stage` again) and save again.
    If the course cannot be built, `fail <id> "<why>"`.
