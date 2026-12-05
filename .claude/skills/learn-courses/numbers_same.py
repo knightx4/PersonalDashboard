@@ -7,7 +7,7 @@ Exit 1 if any step lost a number or gained one, or if any non-text block changed
 import json, re, sys
 from collections import Counter
 
-NUM = re.compile(r"\[\[[^\]]+\]\]|\$?\d[\d,]*(?:\.\d+)?%?")
+NUM = re.compile(r"\[\[[^\]]+\]\]|(?<![A-Za-z\d])\$?\d[\d,]*(?:\.\d+)?%?")
 
 
 def nums(text):
