@@ -304,7 +304,7 @@ export function appendToBody(body: string, addition: string): string {
 }
 
 async function editVaultNote(env: VaultWriteEnv, args: Args): Promise<VaultMade> {
-  let before = await noteNamed(env, args, 'note_ref');
+  const before = await noteNamed(env, args, 'note_ref');
   const path = before.path as string;
   if (isTriageNotePath(path)) {
     throw new VaultRefused('Quick note triage holds the quick notes waiting, one section each: add one with add_quick_note and file one with file_quick_note.');
