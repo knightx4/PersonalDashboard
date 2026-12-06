@@ -227,6 +227,10 @@ when you see a cause of failure that one fix will not remove.
    picture" case 71b0bc38 still read interviews, todos and goals through
    `query_rows`/`list_rows`/`table_info`; a failed case's `lookups` now keep
    each call's input, so read them there before guessing which page it was.
+   Done 6 December: an application row from query_rows or list_rows is
+   named "role at company" (`titleVia` on job_search.applications), where
+   it was named by its id because next_action is empty on all but one of
+   1,227; the fallback on 3 December listed ten bare ids.
 4. **Grounding.** Every factual claim about their data must rest on a row a
    lookup returned. On 22 October a thread reply said an answer "calls
    Decagon's pricing on work done a finance question"; the answer says

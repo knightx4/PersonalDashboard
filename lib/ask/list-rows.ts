@@ -75,13 +75,27 @@ export function asText(value: unknown): string | null {
   return JSON.stringify(value);
 }
 
+/** The select term that reads a row's name from another table (`titleVia`). */
+export function viaSelect(via: NonNullable<Source['titleVia']>): string {
+  const at = via.at ? `, ${via.at.embed}(${via.at.column})` : '';
+  return `${via.embed}(${via.column}${at})`;
+}
+
+function embedded(row: Record<string, unknown>, embed: string): Record<string, unknown> | null {
+  const value = row[embed.split(':')[0]];
+  const one = Array.isArray(value) ? value[0] : value;
+  return one && typeof one === 'object' ? (one as Record<string, unknown>) : null;
+}
+
 /** The embedded row's column, whether PostgREST returned the embed as an object or a one-row list. */
 export function viaTitle(row: Record<string, unknown>, via: NonNullable<Source['titleVia']>): string | null {
-  const alias = via.embed.split(':')[0];
-  const embedded = row[alias];
-  const one = Array.isArray(embedded) ? embedded[0] : embedded;
-  if (!one || typeof one !== 'object') return null;
-  return asText((one as Record<string, unknown>)[via.column]);
+  const one = embedded(row, via.embed);
+  if (!one) return null;
+  const title = asText(one[via.column]);
+  const inner = via.at ? embedded(one, via.at.embed) : null;
+  const at = inner && via.at ? asText(inner[via.at.column]) : null;
+  if (title && at) return `${title} at ${at}`;
+  return title ?? at;
 }
 
 export async function listRowsLookup(ctx: AskContext, input: Record<string, unknown>): Promise<AskToolResult> {
@@ -102,7 +116,7 @@ export async function listRowsLookup(ctx: AskContext, input: Record<string, unkn
   const plain = [
     ...new Set([refColumn, ...(refColumn !== owner ? ['id'] : []), source.title, ...source.search, ...(source.facts ?? [])]),
   ];
-  const columns = source.titleVia ? [...plain, `${source.titleVia.embed}(${source.titleVia.column})`] : plain;
+  const columns = source.titleVia ? [...plain, viaSelect(source.titleVia)] : plain;
 
   // Every listable table has the column it is ordered by (tests/ask-reach.test.ts).
   // The first page asks for the exact number of the person's rows in the table.

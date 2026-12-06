@@ -1,6 +1,6 @@
 import { readableName, type Source } from '@/lib/sources/types';
 import { AskInputError, clip, idPrefixRange, isUuid, MATCHED_SET_CAP, matchedNote, optionalString, type AskContext, type AskRow, type AskSchema, type AskToolResult } from './db';
-import { asText, fallbackHref, LISTABLE, listableSource, ownerColumn, sourceWorkspace, viaTitle } from './list-rows';
+import { asText, fallbackHref, LISTABLE, listableSource, ownerColumn, sourceWorkspace, viaSelect, viaTitle } from './list-rows';
 import { listableShapes, type TableColumn, type TableShape } from './table-info';
 
 /**
@@ -761,7 +761,7 @@ async function listed(
   const ascending = orderIn?.ascending === true;
 
   const plain = [...new Set([refColumn, ...(columns.has('id') ? ['id'] : []), source.title, ...asked])];
-  const select = source.titleVia ? [...plain, `${source.titleVia.embed}(${source.titleVia.column})`] : plain;
+  const select = source.titleVia ? [...plain, viaSelect(source.titleVia)] : plain;
 
   const { data, error, count } = await page(select.join(', '), orderColumn, ascending, limit);
   if (error) throw new AskInputError(`${table} refused the query: ${error.message}`);

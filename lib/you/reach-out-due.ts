@@ -1,7 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { zoneDay } from '@/lib/core/when';
 import { goalRowsInView, type ChainItem, type CountsTowards } from '@/lib/goals/in-view';
-import { asText, listableSource, ownerColumn, viaTitle } from '@/lib/ask/list-rows';
+import { asText, listableSource, ownerColumn, viaSelect, viaTitle } from '@/lib/ask/list-rows';
 import { readableName, type Source } from '@/lib/sources/types';
 import type { YouSupabaseClient } from '@/lib/you/db/schema-name';
 import { readKindRows } from '@/lib/you/reach-out-kinds';
@@ -411,7 +411,7 @@ export async function readWatchRows(db: SchemaReader, userId: string, table: str
   if (!reader) return [];
   const { ref: refColumn, newest, titleVia } = reader;
   const plain = [...new Set([refColumn, reader.title, newest])];
-  const columns = titleVia ? [...plain, `${titleVia.embed}(${titleVia.column})`] : plain;
+  const columns = titleVia ? [...plain, viaSelect(titleVia)] : plain;
   let query = db(table.split('.')[0])
     .from(reader.from)
     .select(columns.join(', '))
