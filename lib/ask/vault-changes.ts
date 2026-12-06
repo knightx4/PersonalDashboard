@@ -15,6 +15,7 @@ import type { LearnChangeInput } from './learn-changes';
 export const VAULT_CHANGE_KINDS = [
   'write_vault_note',
   'edit_vault_note',
+  'add_vault_image',
   'rename_vault_note',
   'file_quick_note',
   'rename_theme',
@@ -32,6 +33,7 @@ export type VaultChangeKind = (typeof VAULT_CHANGE_KINDS)[number];
 export const VAULT_FILE_KINDS: readonly VaultChangeKind[] = [
   'write_vault_note',
   'edit_vault_note',
+  'add_vault_image',
   'rename_vault_note',
   'file_quick_note',
 ];

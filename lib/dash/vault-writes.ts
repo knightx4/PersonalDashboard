@@ -1,4 +1,4 @@
-import { sameAs, type DashWriteRuns } from './runs';
+import { noButton, sameAs, type DashWriteRuns } from './runs';
 import type Anthropic from '@anthropic-ai/sdk';
 import { isUuid, type AskRow, type SchemaClient } from '@/lib/ask/db';
 import { escapeLike } from '@/lib/search/sources/map';
@@ -11,6 +11,17 @@ import { createCapturedNote } from '@/lib/vault/notes/create';
 import { fileQuickNote } from '@/lib/vault/notes/file';
 import { parseQuickSections, quickSectionFingerprint, type QuickSection } from '@/lib/vault/notes/quick-sections';
 import { renameNote } from '@/lib/vault/notes/rename';
+import {
+  attachmentFolderFor,
+  imageExtension,
+  imageFileName,
+  imagePath,
+  imageSection,
+  isVaultImageType,
+  numberedName,
+} from '@/lib/vault/notes/add-image';
+import { VaultAuthError, VaultConflictError, VaultReadOnlyError } from '@/lib/vault/providers/types';
+import { ATTACHMENTS_BUCKET, ATTACHMENT_MAX_BYTES } from '@/lib/attachments/rules';
 import { saveNote, type SaveNoteFailure } from '@/lib/vault/notes/save';
 import { vaultUndoRecord, type VaultUndo, type VaultUndoPorts } from '@/lib/vault/notes/undo';
 import { renameThemeRow, themeNameProblem } from '@/lib/vault/map/rename-theme';
@@ -28,6 +39,8 @@ import { vaultCatchUp } from './vault-catch-up';
  *
  *   write_vault_note      a new note in the Inbox, named by its title.
  *   edit_vault_note       a note's text replaced, or added to at its foot.
+ *   add_vault_image       a picture from a thread saved into the vault and
+ *                         embedded at a note's foot.
  *   rename_vault_note     a note's file renamed in its folder.
  *   file_quick_note       a quick note filed into a note, or made one of its own.
  *   rename_theme          a theme on the map renamed.
@@ -299,10 +312,35 @@ async function editVaultNote(env: VaultWriteEnv, args: Args): Promise<VaultMade>
   const replace = typeof args.body === 'string' ? (args.body as string) : null;
   const append = text(args, 'append');
   if ((replace === null) === !append) throw new VaultRefused('Give body to replace the note\'s text, or append to add to its foot, not both.');
+  const { before: saved, note } = await saveNoteText(env, before, (body) => replace ?? appendToBody(body, append), replace !== null);
+  const what = named(note.title, basenameOf(path));
+  const added = replace === null;
+  return noteMade('edit_vault_note', 'update', note, saved, { kind: 'restore', body: saved.body as string }, {
+    verb: added ? 'Added to' : 'Edited',
+    what,
+    rest: added ? ' at its foot' : '',
+    summary: added ? `Dash added to the foot of the note "${what}".` : `Dash edited the note "${what}".`,
+  });
+}
+
+/**
+ * Commits a note's new text, made from its stored body by `next`, and returns
+ * the note as it was before (the version the text was written against) and
+ * as it is now. `whole` says the text replaces the note rather than adding to
+ * its foot, which decides what happens when the note moved on in Obsidian.
+ */
+async function saveNoteText(
+  env: VaultWriteEnv,
+  first: Row,
+  next: (body: string) => string,
+  whole: boolean,
+): Promise<{ before: Row; note: Row }> {
+  let before = first;
+  const path = before.path as string;
   const save = (note: Row) =>
     saveNote(env.notes.save, {
       path,
-      text: replace ?? appendToBody(note.body as string, append),
+      text: next(note.body as string),
       expectedBlobSha: note.blob_sha as string,
     });
 
@@ -316,7 +354,7 @@ async function editVaultNote(env: VaultWriteEnv, args: Args): Promise<VaultMade>
     await env.catchUp();
     const fresh = await ownNote(env, before.id as string);
     if (fresh.blob_sha !== before.blob_sha) {
-      if (replace !== null) {
+      if (whole) {
         throw new VaultRefused('That note had changed in Obsidian since Dash read it, so nothing was changed. Dash has now read its new text: open it again and write the change against that.');
       }
       before = fresh;
@@ -325,16 +363,112 @@ async function editVaultNote(env: VaultWriteEnv, args: Args): Promise<VaultMade>
   }
   if (!saved.ok) throw new VaultRefused(SAVE_REFUSALS[saved.reason]);
   if (saved.commitSha === null) throw new VaultRefused('The note says that already, so nothing was changed.');
-  const oldBody = before.body as string;
+  return { before, note: await noteAt(env, path) };
+}
 
-  const note = await noteAt(env, path);
-  const what = named(note.title, basenameOf(path));
-  const added = replace === null;
-  return noteMade('edit_vault_note', 'update', note, before, { kind: 'restore', body: oldBody }, {
-    verb: added ? 'Added to' : 'Edited',
+// ---------------------------------------------------------------------------
+// add_vault_image
+// ---------------------------------------------------------------------------
+
+const ATTACHMENT_COLUMNS = 'id, user_id, path, name, content_type, size_bytes, created_at';
+
+/**
+ * The picture `image` names among the files kept in core.attachments: its id
+ * or `core.attachments:<id>` ref, or its file name as a thread shows it
+ * ("innovation_curves.png"), the latest of that name. Only the person's own,
+ * and only a type a note can embed.
+ */
+async function ownImage(env: VaultWriteEnv, args: Args): Promise<Row> {
+  const given = text(args, 'image');
+  if (!given) throw new VaultRefused('image is missing: give the picture\'s file name as the thread shows it, or its core.attachments ref.');
+  const id = given.startsWith('core.attachments:') ? given.slice('core.attachments:'.length) : given;
+  let found: Row | null;
+  if (isUuid(id)) {
+    const { data, error } = await env.core.from('attachments').select(ATTACHMENT_COLUMNS).eq('id', id).eq('user_id', env.userId).maybeSingle();
+    if (error) throw new Error(`Reading the picture failed: ${error.message}`);
+    found = (data as unknown as Row | null) ?? null;
+  } else {
+    const name = given.replace(/^.*\//, '');
+    const { data, error } = await env.core
+      .from('attachments')
+      .select(ATTACHMENT_COLUMNS)
+      .eq('user_id', env.userId)
+      .ilike('name', escapeLike(name))
+      .order('created_at', { ascending: false })
+      .limit(1);
+    if (error) throw new Error(`Reading the picture ${name} failed: ${error.message}`);
+    found = ((data ?? []) as unknown as Row[])[0] ?? null;
+  }
+  if (!found) {
+    throw new VaultRefused(`No picture of theirs is called "${given}". Give its file name exactly as the thread shows it, or its core.attachments ref; a picture made in this same answer is kept only once the answer is done, so it can be added in the next one.`);
+  }
+  if (!isVaultImageType(found.content_type as string)) {
+    throw new VaultRefused(`${found.name as string} is not a PNG, JPEG, GIF or WebP picture, so a note cannot show it.`);
+  }
+  if (Number(found.size_bytes) > ATTACHMENT_MAX_BYTES) throw new VaultRefused(`${found.name as string} is too large for the vault to keep.`);
+  return found;
+}
+
+/** The folder the vault keeps its pictures in, read from the attachments the sync has listed. */
+async function attachmentFolder(env: VaultWriteEnv): Promise<string> {
+  const { data, error } = await env.vault.from('attachments').select('path').eq('user_id', env.userId).limit(2000);
+  if (error) throw new Error(`Reading the vault's attachments failed: ${error.message}`);
+  return attachmentFolderFor(((data ?? []) as unknown as { path: string }[]).map((row) => row.path));
+}
+
+/** How many names are tried before a picture is refused for want of one. */
+const NAME_TRIES = 20;
+
+async function addVaultImage(env: VaultWriteEnv, args: Args): Promise<VaultMade> {
+  const before = await noteNamed(env, args, 'note_ref');
+  if (isTriageNotePath(before.path as string)) throw new VaultRefused('Quick note triage holds only quick notes; put the picture in another note.');
+  const image = await ownImage(env, args);
+  const contentType = image.content_type as string;
+
+  const opened = await env.notes.save.openSource();
+  if (opened === 'none') throw new VaultRefused('They have no vault connected, so there is nowhere to put the picture.');
+  if (opened === 'reauth') throw new VaultRefused(SAVE_REFUSALS.reconnect);
+  if (!opened.createFile) throw new VaultRefused('Their vault cannot take pictures from Dash yet.');
+  const source = opened;
+
+  const { data: blob, error: downloadError } = await env.core.storage.from(ATTACHMENTS_BUCKET).download(image.path as string);
+  if (downloadError || !blob) throw new Error(`Fetching ${image.name as string} from storage failed: ${downloadError?.message ?? 'no file'}`);
+  const bytes = new Uint8Array(await blob.arrayBuffer());
+
+  const folder = await attachmentFolder(env);
+  const fileName = imageFileName(text(args, 'file_name') || (image.name as string), imageExtension(contentType)!);
+  let path: string | null = null;
+  for (let n = 1; n <= NAME_TRIES && path === null; n += 1) {
+    const candidate = imagePath(folder, numberedName(fileName, n));
+    try {
+      await source.createFile!(candidate, bytes, `Add ${basenameOf(candidate)} from Dash`);
+      path = candidate;
+    } catch (error) {
+      if (error instanceof VaultConflictError) continue;
+      if (error instanceof VaultReadOnlyError) throw new VaultRefused(SAVE_REFUSALS['read-only']);
+      if (error instanceof VaultAuthError) throw new VaultRefused(SAVE_REFUSALS.reconnect);
+      throw error;
+    }
+  }
+  if (path === null) throw new VaultRefused(`Every name like ${fileName} is taken in ${folder || 'the vault'}; give file_name a new one.`);
+
+  const section = imageSection(path, text(args, 'heading'), text(args, 'caption'));
+  let saved: { before: Row; note: Row };
+  try {
+    saved = await saveNoteText(env, before, (body) => appendToBody(body, section), false);
+  } catch (error) {
+    if (error instanceof VaultRefused) {
+      throw new VaultRefused(`The picture was saved in the vault at ${path}, but the note was not changed: ${error.message}`);
+    }
+    throw error;
+  }
+  const { note } = saved;
+  const what = named(note.title, basenameOf(note.path as string));
+  return noteMade('add_vault_image', 'update', note, saved.before, { kind: 'restore', body: saved.before.body as string }, {
+    verb: 'Added a picture to',
     what,
-    rest: added ? ' at its foot' : '',
-    summary: added ? `Dash added to the foot of the note "${what}".` : `Dash edited the note "${what}".`,
+    rest: ` at its foot, kept at ${path}`,
+    summary: `Dash added the picture ${basenameOf(path)} to the foot of the note "${what}", saved in the vault at ${path}.`,
   });
 }
 
@@ -680,6 +814,26 @@ export const VAULT_WRITES: readonly VaultWrite[] = [
       additionalProperties: false,
     },
     run: editVaultNote,
+  },
+  {
+    name: 'add_vault_image',
+    runs: noButton('Pictures reach a note from Obsidian; the app has no button that puts one in, so only Dash does.'),
+    modules: ['vault'],
+    description:
+      'Put a picture into one of their vault notes so it shows in Obsidian, when they ask: a chart or diagram made earlier in a thread, or a picture they sent. The picture is saved into the vault\'s attachments folder and embedded at the note\'s foot, under heading when given, with caption as the text below it; the rest of the note is not touched. Name the picture by its file name as the thread shows it (such as innovation_curves.png), or by its core.attachments ref. A picture made in this same answer can only be added in the next one. PNG, JPEG, GIF or WebP.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        note_ref: NOTE_REF,
+        image: { type: 'string', description: 'The picture: its file name as the thread shows it, or its core.attachments ref.' },
+        heading: { type: 'string', description: 'A heading for the section the picture goes under, without the #s.' },
+        caption: { type: 'string', description: 'Text to put under the picture, in Markdown.' },
+        file_name: { type: 'string', description: 'The name to save it under in the vault. Left out, the picture\'s own.' },
+      },
+      required: ['note_ref', 'image'],
+      additionalProperties: false,
+    },
+    run: addVaultImage,
   },
   {
     name: 'rename_vault_note',

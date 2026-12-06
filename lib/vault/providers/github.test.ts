@@ -442,6 +442,22 @@ describe('writeNote', () => {
     await expect(source.createNote('Inbox/Idea.md', 'x', 'm')).rejects.toBeInstanceOf(VaultConflictError);
   });
 
+  it('creates a binary file from its bytes, refusing one already there', async () => {
+    const sent = stubWrite({ body: { content: { sha: 'blob-2' }, commit: { sha: 'commit-2' } } });
+    const source = new GithubVaultSource(config);
+    const bytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x00, 0xff]);
+
+    const result = await source.createFile('Resources/Attachments/curves.png', bytes, 'Add curves.png from Dash');
+
+    expect(result).toEqual({ blobSha: 'blob-2', commitSha: 'commit-2' });
+    expect(sent[0].url).toBe('https://api.github.com/repos/example-owner/vault/contents/Resources/Attachments/curves.png');
+    expect(sent[0].body).not.toHaveProperty('sha');
+    expect(Buffer.from((sent[0].body as { content: string }).content, 'base64')).toEqual(Buffer.from(bytes));
+
+    stubWrite({ status: 422, body: { message: '"sha" wasn\'t supplied.' } });
+    await expect(source.createFile('Resources/Attachments/curves.png', bytes, 'm')).rejects.toBeInstanceOf(VaultConflictError);
+  });
+
   it('removes a note at the SHA it was written at, and treats one already gone as removed', async () => {
     const sent = stubWrite({ body: { commit: { sha: 'commit-2' } } });
     const source = new GithubVaultSource(config);

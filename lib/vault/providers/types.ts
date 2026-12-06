@@ -132,6 +132,14 @@ export interface VaultSource {
   createNote(path: string, text: string, message: string): Promise<VaultWriteResult>;
 
   /**
+   * Commit a new binary file at `path`, such as a picture for a note to embed
+   * (add_vault_image). Create-only, as createNote is: a file already at the
+   * path is refused with VaultConflictError. Optional, so the fakes in tests
+   * that never write a file need not answer it.
+   */
+  createFile?(path: string, bytes: Uint8Array, message: string): Promise<VaultWriteResult>;
+
+  /**
    * Commit the removal of a note (plan #1582), for Undo on a note capture
    * filed. Refused with VaultConflictError when the file is no longer at
    * `expectedBlobSha`, so an edit made since is never thrown away. Returns

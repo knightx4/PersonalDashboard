@@ -425,6 +425,10 @@ export class GithubVaultSource implements VaultSource {
     return this.putContents(path, text, message, null);
   }
 
+  async createFile(path: string, bytes: Uint8Array, message: string): Promise<VaultWriteResult> {
+    return this.putBase64(path, Buffer.from(bytes).toString('base64'), message, null);
+  }
+
   async deleteNote(path: string, expectedBlobSha: string, message: string): Promise<string | null> {
     const res = await this.contents('DELETE', path, { message, sha: expectedBlobSha });
     // Gone already, by Obsidian or by hand: there is nothing left to remove.
@@ -483,15 +487,24 @@ export class GithubVaultSource implements VaultSource {
     }
   }
 
-  private async putContents(
+  private putContents(
     path: string,
     text: string,
     message: string,
     expectedBlobSha: string | null,
   ): Promise<VaultWriteResult> {
+    return this.putBase64(path, Buffer.from(text, 'utf8').toString('base64'), message, expectedBlobSha);
+  }
+
+  private async putBase64(
+    path: string,
+    content: string,
+    message: string,
+    expectedBlobSha: string | null,
+  ): Promise<VaultWriteResult> {
     const res = await this.contents('PUT', path, {
       message,
-      content: Buffer.from(text, 'utf8').toString('base64'),
+      content,
       ...(expectedBlobSha ? { sha: expectedBlobSha } : {}),
     });
     await this.refused(res, path, expectedBlobSha ? 'saved' : 'created');
