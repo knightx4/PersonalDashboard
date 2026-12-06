@@ -1,6 +1,6 @@
 'use client';
 
-import { useTransition } from 'react';
+import { useState, useTransition } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
 import { finishSection, goDeeper } from '../../actions';
@@ -35,7 +35,13 @@ const ASKS = [
  */
 export function Deeper({ sourceId, n }: { sourceId: string; n: number }) {
   const [pending, start] = useTransition();
-  const ask = (formData: FormData) => start(() => goDeeper(sourceId, n, formData));
+  // Which press is on its way, so only that one says so: one of the four by
+  // its words, or '' for a line in the person's own words.
+  const [asked, setAsked] = useState('');
+  const ask = (formData: FormData) => {
+    setAsked(String(formData.get('ask') ?? ''));
+    start(() => goDeeper(sourceId, n, formData));
+  };
   return (
     <form action={ask} className="flex flex-col gap-2">
       <div className="flex flex-col items-start gap-2">
@@ -47,6 +53,8 @@ export function Deeper({ sourceId, n }: { sourceId: string; n: number }) {
             value={label}
             variant="secondary"
             disabled={pending}
+            pending={pending && asked === label}
+            pendingLabel="Asking…"
             className="h-auto min-h-11 py-2 text-left whitespace-normal"
           >
             {label}
@@ -61,7 +69,14 @@ export function Deeper({ sourceId, n }: { sourceId: string; n: number }) {
           placeholder="Or say what you want more of"
           className="min-h-11 min-w-0 flex-1"
         />
-        <Button type="submit" variant="secondary" pending={pending} className="shrink-0">
+        <Button
+          type="submit"
+          variant="secondary"
+          disabled={pending}
+          pending={pending && asked === ''}
+          pendingLabel="Asking…"
+          className="shrink-0"
+        >
           Ask for it
         </Button>
       </div>

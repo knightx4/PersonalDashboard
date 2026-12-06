@@ -5,6 +5,7 @@ import Link, { linkVariants } from '@/components/ui/link';
 import { ActionMenu, type ActionMenuItem } from '@/components/ui/action-menu';
 import { FileSheet } from '@/components/files/file-sheet';
 import { Button } from '@/components/ui/button';
+import { SubmitButton } from '@/components/ui/submit-button';
 import { Card } from '@/components/ui/card';
 import { Disclosure } from '@/components/ui/disclosure';
 import { InlineInput } from '@/components/ui/field';
@@ -344,9 +345,9 @@ function FileRow({ goalId, file, menuOpen }: { goalId: string; file: TabFile; me
             autoFocus
             className="min-w-0 flex-1"
           />
-          <Button type="submit" size="sm">
+          <SubmitButton size="sm" pendingLabel="Saving…">
             Save
-          </Button>
+          </SubmitButton>
           <Button type="button" size="sm" variant="ghost" onClick={() => setRenaming(false)}>
             Cancel
           </Button>

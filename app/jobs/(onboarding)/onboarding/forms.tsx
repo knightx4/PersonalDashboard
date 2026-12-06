@@ -3,6 +3,7 @@
 import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { Button } from '@/components/ui/button';
+import { SubmitButton } from '@/components/ui/submit-button';
 import { Field, FieldError, Input, Label, Textarea } from '@/components/ui/field';
 import { finishOnboarding, saveCompanies, saveWelcome, type OnboardingState } from './actions';
 import { TimezoneField } from '@/components/ui/timezone-field';
@@ -89,9 +90,9 @@ export function FinishForm({ label = 'Go to the pipeline' }: { label?: string })
 export function SkipForm() {
   return (
     <form action={finishOnboarding}>
-      <Button type="submit" variant="secondary">
+      <SubmitButton variant="secondary" pendingLabel="One moment…">
         Skip — I will add roles by hand
-      </Button>
+      </SubmitButton>
     </form>
   );
 }

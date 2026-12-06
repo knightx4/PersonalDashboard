@@ -4,8 +4,7 @@ import { BadgeCheck, AlertTriangle, GitBranch } from 'lucide-react';
 import { ClipPlayer } from '@/components/learn/clip-player';
 import { TabbedDetail } from '@/components/patterns/tabbed-detail';
 import { Property, PropertyList } from '@/components/shell/detail-layout';
-import { Button } from '@/components/ui/button';
-import { DashAction } from '@/components/ui/dash-action';
+import { SubmitButton, SubmitDashAction } from '@/components/ui/submit-button';
 import { youtubeVideoId } from '@/lib/learn/youtube/format';
 import { formatMoney } from '@/lib/money';
 import { READING_TABS, type ReadingTab } from '@/lib/learn/tracks/reading-tabs';
@@ -284,15 +283,15 @@ function ReadingTabBody({
             {url ? (
               <form action={openReading} className="flex flex-wrap items-center gap-1">
                 <input type="hidden" name="readingId" value={reading.id} />
-                <DashAction
-                  type="submit"
+                <SubmitDashAction
+                  pendingLabel="Opening…"
                   variant="primary"
                   size="md"
                   paid="app/learn/r/[id]/actions.ts#openReading"
                   what="Cost of finding the passage"
                 >
                   Open at the passage
-                </DashAction>
+                </SubmitDashAction>
                 {!verified && (
                   <span className="ml-2 text-small text-ink-muted">Finds the passage on the way, the first time.</span>
                 )}
@@ -319,10 +318,10 @@ function ReadingTabBody({
           <ReadNowButton readingId={reading.id} on={reading.readNowAt !== null} />
           <form action={goDeeper}>
             <input type="hidden" name="readingId" value={reading.id} />
-            <Button type="submit" variant="secondary" size="md">
+            <SubmitButton variant="secondary" size="md" pendingLabel="Starting…">
               <GitBranch className="size-4" strokeWidth={1.75} aria-hidden />
               Go deeper on this
-            </Button>
+            </SubmitButton>
           </form>
           <WriteAboutThis kind="reading" refId={reading.id} title={reading.subject} size="md" />
         </div>

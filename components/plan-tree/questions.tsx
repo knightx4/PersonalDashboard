@@ -262,7 +262,7 @@ export function QuestionRow({
                   <input type="hidden" name="id" value={node.id} />
                   <input type="hidden" name="dismissed" value={aside ? '0' : '1'} />
                   {aside ? (
-                    <Button type="submit" size="sm" variant="secondary" pending={dismissPending}>
+                    <Button type="submit" size="sm" variant="secondary" pending={dismissPending} pendingLabel="Bringing back…">
                       Bring back
                     </Button>
                   ) : (

@@ -192,7 +192,7 @@ export function PaymentRow({
                   </option>
                 ))}
               </Select>
-              <Button type="submit" pending={mergingNow}>
+              <Button type="submit" pending={mergingNow} pendingLabel="Merging…">
                 Merge
               </Button>
               <Button type="button" variant="ghost" onClick={() => setPanel(null)}>
@@ -340,7 +340,7 @@ function MoveCharges({
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" pending={moving} disabled={picked.size === 0}>
+        <Button type="submit" pending={moving} pendingLabel="Moving…" disabled={picked.size === 0}>
           {picked.size === 0
             ? 'Move charges'
             : `Move ${picked.size} ${picked.size === 1 ? 'charge' : 'charges'}`}

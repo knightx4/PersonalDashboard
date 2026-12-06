@@ -1,7 +1,8 @@
 import Link from '@/components/ui/link';
 import { ModuleMark } from '@/components/ui/module-mark';
 import { signOut } from '@/app/(auth)/actions';
-import { Button, PRESS_AREA, buttonVariants } from '@/components/ui/button';
+import { PRESS_AREA, buttonVariants } from '@/components/ui/button';
+import { SubmitButton } from '@/components/ui/submit-button';
 import { cn } from '@/lib/cn';
 
 /**
@@ -20,9 +21,9 @@ export function OnboardingFrame({ children }: { children: React.ReactNode }) {
           </span>
         </Link>
         <form action={signOut}>
-          <Button type="submit" variant="ghost" size="sm">
+          <SubmitButton variant="ghost" size="sm" pendingLabel="Signing out…">
             Sign out
-          </Button>
+          </SubmitButton>
         </form>
       </header>
       <main className="mx-auto max-w-lg px-4 py-10 sm:px-0">{children}</main>

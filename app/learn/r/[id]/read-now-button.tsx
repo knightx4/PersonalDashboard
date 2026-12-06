@@ -35,6 +35,7 @@ function Submit({ on }: { on: boolean }) {
   // what "down" looks like, through `pressed`. Hand-drawing the frame is how a
   // toggle ends up 30px beside a 32px button.
   return (
+    // ui-ok: pending-without-words -- a toggle that belongs on the optimistic tier (docs/LATENCY-PENDING.md)
     <Button type="submit" variant="secondary" pressed={on} disabled={pending}>
       <BookOpen className="size-3.5" strokeWidth={1.75} aria-hidden />
       {on ? 'On Now' : 'Read now'}

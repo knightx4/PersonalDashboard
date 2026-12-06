@@ -203,7 +203,7 @@ export function SuggestionRow({ goalId, suggestion: s }: { goalId: string; sugge
           {step || tile ? (
             <form action={add}>
               <input type="hidden" name="id" value={s.id} />
-              <Button type="submit" size="sm" pending={adding} disabled={busy}>
+              <Button type="submit" size="sm" pending={adding} pendingLabel="Adding…" disabled={busy}>
                 {tile ? 'Add to dashboard' : 'Add as step'}
               </Button>
             </form>
@@ -211,7 +211,7 @@ export function SuggestionRow({ goalId, suggestion: s }: { goalId: string; sugge
             <form action={goGoing}>
               <input type="hidden" name="id" value={s.id} />
               <input type="hidden" name="reaction" value="going" />
-              <Button type="submit" size="sm" pending={going} disabled={busy}>
+              <Button type="submit" size="sm" pending={going} pendingLabel="Saving…" disabled={busy}>
                 Going
               </Button>
             </form>

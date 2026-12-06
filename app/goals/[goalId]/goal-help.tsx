@@ -244,7 +244,7 @@ function ProposalButtons({
             <input type="hidden" name={`note:${kind}`} value={note ?? ''} />
           </span>
         ))}
-        <Button type="submit" size="sm" pending={approving} disabled={busy}>
+        <Button type="submit" size="sm" pending={approving} pendingLabel="Approving…" disabled={busy}>
           Approve
         </Button>
       </form>

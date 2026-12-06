@@ -60,7 +60,7 @@ function StartReview({ scope }: { scope: UiScope }) {
   return (
     <form action={action} className="space-y-1">
       <input type="hidden" name="module" value={scope} />
-      <DashAction type="submit" size="sm" variant="secondary" pending={pending} routine="review">
+      <DashAction type="submit" size="sm" variant="secondary" pending={pending} pendingLabel="Starting…" routine="review">
         Review it
       </DashAction>
       {/* Said out loud, both ways. A pass that could not start looks exactly
@@ -126,7 +126,7 @@ function ConfirmAll({ ids }: { ids: string[] }) {
       {ids.map((id) => (
         <input key={id} type="hidden" name="id" value={id} />
       ))}
-      <Button type="submit" size="sm" variant="secondary" pending={pending}>
+      <Button type="submit" size="sm" variant="secondary" pending={pending} pendingLabel="Confirming…">
         Confirm all
       </Button>
       {state.message && <p className="text-small text-ink-muted">{state.message}</p>}
@@ -205,7 +205,7 @@ function FindingRow({ finding }: { finding: UiFinding }) {
         <input type="hidden" name="id" value={finding.id} />
         {finding.status === 'open' ? (
           <>
-            <Button type="submit" name="decision" value="confirmed" size="sm" pending={pending}>
+            <Button type="submit" name="decision" value="confirmed" size="sm" pending={pending} pendingLabel="Confirming…">
               Confirm
             </Button>
             <CloseButton
@@ -223,6 +223,7 @@ function FindingRow({ finding }: { finding: UiFinding }) {
             size="sm"
             variant="ghost"
             pending={pending}
+            pendingLabel="Putting back…"
           >
             Put it back
           </Button>

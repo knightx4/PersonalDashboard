@@ -212,7 +212,7 @@ function SurfaceCard({ surface, width }: { surface: ReviewSurface; width: 'phone
             placeholder="What is wrong with this?"
             className="flex-1"
           />
-          <Button type="submit" size="sm" variant="secondary" pending={pending}>
+          <Button type="submit" size="sm" variant="secondary" pending={pending} pendingLabel="Noting…">
             Note
           </Button>
         </form>

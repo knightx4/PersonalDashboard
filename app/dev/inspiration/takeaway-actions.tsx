@@ -75,7 +75,7 @@ export function TakeawayActions({
         <form action={setAside}>
           <input type="hidden" name="id" value={id} />
           {dismissed ? (
-            <Button type="submit" size="sm" variant="ghost" pending={setting} disabled={crafting}>
+            <Button type="submit" size="sm" variant="ghost" pending={setting} pendingLabel="Bringing back…" disabled={crafting}>
               Bring back
             </Button>
           ) : (

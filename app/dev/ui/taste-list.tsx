@@ -87,7 +87,7 @@ function TasteRow({ taste, removed = false }: { taste: Taste; removed?: boolean 
         </p>
         <form action={action} className="-my-1 shrink-0">
           <input type="hidden" name="id" value={taste.id} />
-          <Button type="submit" size="sm" variant="ghost" pending={pending}>
+          <Button type="submit" size="sm" variant="ghost" pending={pending} pendingLabel={removed ? 'Putting back…' : 'Removing…'}>
             {removed ? 'Put back' : 'Remove'}
           </Button>
         </form>

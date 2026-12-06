@@ -5,6 +5,7 @@ import { Check, Copy, Mail, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { whenDate } from '@/lib/core/when';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { SubmitButton } from '@/components/ui/submit-button';
 import { chipVariants, ToggleChip } from '@/components/ui/chip';
 import { ConfirmStep } from '@/components/ui/confirm-step';
 import Link, { linkVariants } from '@/components/ui/link';
@@ -570,9 +571,9 @@ export function ExcludedSendersSection({
             <Label htmlFor="domain">Domain</Label>
             <Input id="domain" name="domain" autoFocus placeholder="jobs.example.com" />
           </div>
-          <Button type="submit" size="sm" variant="secondary">
+          <SubmitButton size="sm" variant="secondary" pendingLabel="Excluding…">
             Exclude
-          </Button>
+          </SubmitButton>
           <Button type="button" size="sm" variant="ghost" onClick={() => setAdding(false)}>
             Cancel
           </Button>

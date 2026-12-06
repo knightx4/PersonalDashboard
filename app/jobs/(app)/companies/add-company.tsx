@@ -56,7 +56,7 @@ export function AddCompany({ variant = 'primary' }: { variant?: 'primary' | 'sec
         aria-invalid={error ? true : undefined}
         className="w-48"
       />
-      <Button type="submit" size="sm" pending={pending} disabled={!name.trim()}>
+      <Button type="submit" size="sm" pending={pending} pendingLabel="Adding…" disabled={!name.trim()}>
         Add
       </Button>
       <Button type="button" variant="ghost" size="sm" disabled={pending} onClick={() => setOpen(false)}>

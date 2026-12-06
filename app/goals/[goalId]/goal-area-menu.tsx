@@ -135,7 +135,7 @@ export function GoalAreaMenu({
             onChange={(event) => setDue(event.target.value)}
             aria-label={`When ${goal.title} is due`}
           />
-          <Button type="submit" size="sm" pending={pending} disabled={!due}>
+          <Button type="submit" size="sm" pending={pending} pendingLabel="Saving…" disabled={!due}>
             Make it an errand
           </Button>
           <Button type="button" size="sm" variant="ghost" onClick={() => setAsking(false)}>

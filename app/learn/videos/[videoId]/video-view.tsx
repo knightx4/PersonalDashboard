@@ -10,7 +10,7 @@ import {
   type RelatedIdea,
   type VideoCard,
 } from '@/lib/learn/youtube/videos';
-import { Button } from '@/components/ui/button';
+import { SubmitButton } from '@/components/ui/submit-button';
 import { cardVariants } from '@/components/ui/card';
 import { moveVideoAction } from '../actions';
 import { addedLabel } from '../video-rows';
@@ -201,9 +201,9 @@ function Pile({ video, cards }: { video: ListVideoPage; cards: VideoCard[] }) {
         <input type="hidden" name="videoId" value={video.videoId} />
         <span className="text-small text-ink-muted">Move to</span>
         {VERDICTS.filter((verdict) => verdict !== video.verdict).map((verdict) => (
-          <Button key={verdict} type="submit" name="verdict" value={verdict} size="sm" variant="secondary">
+          <SubmitButton key={verdict} name="verdict" value={verdict} size="sm" variant="secondary" pendingLabel="Moving…">
             {PILE_LABEL[verdict]}
-          </Button>
+          </SubmitButton>
         ))}
       </form>
     </section>

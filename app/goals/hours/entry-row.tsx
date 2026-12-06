@@ -247,7 +247,7 @@ function EntryForm({
       />
       <FieldError>{shown}</FieldError>
       <div className="flex gap-2">
-        <Button type="submit" size="sm" pending={saving}>
+        <Button type="submit" size="sm" pending={saving} pendingLabel="Saving…">
           Save
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={onCancel} disabled={saving}>

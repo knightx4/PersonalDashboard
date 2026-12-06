@@ -34,7 +34,9 @@ function Option({
   label: string;
   active: boolean;
 }) {
-  const { pending } = useFormStatus();
+  const { pending, data } = useFormStatus();
+  // All four are shut while one saves; only the one pressed says so.
+  const saving = pending && data?.get('status') === value;
 
   return (
     <Button
@@ -44,6 +46,8 @@ function Option({
       name="status"
       value={value}
       disabled={pending || active}
+      pending={saving}
+      pendingLabel="Saving…"
       // Not Segmented, deliberately: these are submit buttons carrying their
       // own name and value, so the form still works with no JavaScript (law
       // 6), and Segmented is a client control with an onChange. What they do

@@ -117,7 +117,7 @@ export function ExcludeSenderButton({
     return (
       <form action={action} className="inline-flex flex-col items-stretch gap-1">
         <input type="hidden" name="messageId" value={messageId} />
-        <Button type="submit" variant="ghost" size="sm" pending={pending}>
+        <Button type="submit" variant="ghost" size="sm" pending={pending} pendingLabel="Excluding…">
           Exclude sender
         </Button>
         <FieldError>{state.error}</FieldError>
