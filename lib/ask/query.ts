@@ -113,9 +113,9 @@ function likeEscaped(value: string): string {
  * Added 25 November from the connector's refused query_rows calls over 45
  * days: an interview's round was asked for as round_number twice, and an
  * application's submitted_at as applied_at and as sent_on; each names the very
- * same value. A company given to applications (company_name) or a stage given
- * to roles (pipeline_stage, status) stays refused, since those live on another
- * table and a `linked` condition, not a column, reaches them.
+ * same value. A stage given to roles (pipeline_stage, status) stays refused,
+ * since it lives on another table; a company given to applications (company,
+ * company_name) is read through LINKED_COLUMN_FILTERS instead.
  *
  * Added 26 November: a connected app filtered job_search.contacts by `name`,
  * which the table keeps as full_name.
@@ -179,12 +179,57 @@ export const LINKED_COLUMN_HINTS: Record<string, Record<string, string>> = {
  * the lookup reads the person's roles at that company and filters role_id by
  * them, and the note says so. Only equals and one_of on an id are read this
  * way; any other op still meets the hint.
+ *
+ * `by` is a first hop, for a name rather than an id. On 7 December a connected
+ * app filtered job_search.applications by `company` contains "Fitch", was
+ * refused, and spent two more calls finding the roles. A company named that
+ * way is read through job_search.companies by name (equals, one_of or
+ * contains), then the roles at those companies, then role_id.
  */
-export const LINKED_COLUMN_FILTERS: Record<string, Record<string, { through: string; key: string; column: string }>> = {
+type LinkedFilter = { through: string; key: string; column: string; by?: { through: string; column: string } };
+
+const COMPANY_BY_NAME: LinkedFilter = {
+  through: 'job_search.roles',
+  key: 'role_id',
+  column: 'company_id',
+  by: { through: 'job_search.companies', column: 'name' },
+};
+
+export const LINKED_COLUMN_FILTERS: Record<string, Record<string, LinkedFilter>> = {
   'job_search.applications': {
     company_id: { through: 'job_search.roles', key: 'role_id', column: 'company_id' },
+    company: COMPANY_BY_NAME,
+    company_name: COMPANY_BY_NAME,
   },
 };
+
+/** The ids of the person's rows of `table` that meet one condition on `column`. */
+async function ownIdsWhere(
+  ctx: AskContext,
+  table: string,
+  shapes: Map<string, TableShape>,
+  column: string,
+  op: unknown,
+  value: unknown,
+  at: number,
+): Promise<string[] | null> {
+  const columns = new Map((shapes.get(table)?.columns ?? []).map((col) => [col.column, col]));
+  const source = listableSource(table);
+  if (!columns.has(column) || !source) return null;
+  const [condition] = parseConditions([{ column, op, value }], table, columns);
+  const [schema] = table.split('.') as [AskSchema, string];
+  const client = await ctx.db(schema);
+  const { data, error } = await applyCondition(
+    client.from(readableName(source)).select('id').eq(ownerColumn(source) as string, ctx.userId),
+    condition,
+  ).range(0, ONE_OF_MAX);
+  if (error) throw new AskInputError(`Condition ${at}: ${table} refused the query: ${error.message}`);
+  const ids = ((data ?? []) as { id: string }[]).map((r) => r.id);
+  if (ids.length > ONE_OF_MAX) {
+    throw new AskInputError(`Condition ${at}: more than ${ONE_OF_MAX} rows of ${table} match; narrow the value.`);
+  }
+  return ids;
+}
 
 /**
  * The where with each LINKED_COLUMN_FILTERS condition replaced by its key
@@ -206,35 +251,33 @@ async function throughLinked(
     const c = (item && typeof item === 'object' ? item : {}) as Record<string, unknown>;
     const name = typeof c.column === 'string' ? c.column.trim() : '';
     const filter = filters[name];
-    if (!filter || (c.op !== 'equals' && c.op !== 'one_of')) {
+    const ops = filter?.by ? ['equals', 'one_of', 'contains'] : ['equals', 'one_of'];
+    if (!filter || !ops.includes(c.op as string)) {
       where.push(item);
       continue;
     }
-    const otherColumns = new Map((shapes.get(filter.through)?.columns ?? []).map((col) => [col.column, col]));
-    if (!otherColumns.has(filter.column)) {
+    let op: unknown = c.op;
+    let value: unknown = c.value;
+    let first: string[] | null = null;
+    if (filter.by) {
+      first = await ownIdsWhere(ctx, filter.by.through, shapes, filter.by.column, c.op, c.value, i + 1);
+      if (first === null) {
+        where.push(item);
+        continue;
+      }
+      op = 'one_of';
+      value = first;
+    }
+    const ids = first?.length === 0 ? [] : await ownIdsWhere(ctx, filter.through, shapes, filter.column, op, value, i + 1);
+    if (ids === null) {
       where.push(item);
       continue;
     }
-    const [condition] = parseConditions([{ column: filter.column, op: c.op, value: c.value }], filter.through, otherColumns);
-    const source = listableSource(filter.through);
-    if (!source) {
-      where.push(item);
-      continue;
-    }
-    const [schema] = filter.through.split('.') as [AskSchema, string];
-    const client = await ctx.db(schema);
-    const query = applyCondition(
-      client.from(readableName(source)).select('id').eq(ownerColumn(source) as string, ctx.userId),
-      condition,
-    ).range(0, ONE_OF_MAX);
-    const { data, error } = await query;
-    if (error) throw new AskInputError(`Condition ${i + 1}: ${filter.through} refused the query: ${error.message}`);
-    const ids = ((data ?? []) as { id: string }[]).map((r) => r.id);
-    if (ids.length > ONE_OF_MAX) {
-      throw new AskInputError(`Condition ${i + 1}: more than ${ONE_OF_MAX} rows of ${filter.through} match ${name}; filter ${filter.key} by fewer of them.`);
-    }
+    const path = filter.by
+      ? `${filter.by.through} by ${filter.by.column} (${first!.length} matched) and ${filter.through}`
+      : filter.through;
     notes.push(
-      `Read ${name} through ${filter.through}, since ${table} keeps no ${name}: ${ids.length} of the person's ${filter.through} rows matched, and ${filter.key} was filtered to ${ids.length === 1 ? 'that one' : 'those'}.`,
+      `Read ${name} through ${path}, since ${table} keeps no ${name}: ${ids.length} of the person's ${filter.through} rows matched, and ${filter.key} was filtered to ${ids.length === 1 ? 'that one' : 'those'}.`,
     );
     if (ids.length === 0) none = true;
     else where.push({ column: filter.key, op: 'one_of', value: ids });

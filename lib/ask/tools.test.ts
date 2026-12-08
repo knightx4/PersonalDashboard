@@ -224,6 +224,9 @@ function fakeRpc(tables: Tables, calls: RpcCall[], owner = false) {
             { table: 'job_search.interviews', column: 'round', type: 'integer', nullable: true },
             { table: 'job_search.interviews', column: 'notes', type: 'text', nullable: true },
             { table: 'job_search.interviews', column: 'created_at', type: 'timestamp with time zone', nullable: false },
+            { table: 'job_search.companies', column: 'id', type: 'uuid', nullable: false },
+            { table: 'job_search.companies', column: 'user_id', type: 'uuid', nullable: false },
+            { table: 'job_search.companies', column: 'name', type: 'text', nullable: false },
             { table: 'job_search.contacts', column: 'id', type: 'uuid', nullable: false },
             { table: 'job_search.contacts', column: 'user_id', type: 'uuid', nullable: false },
             { table: 'job_search.contacts', column: 'full_name', type: 'text', nullable: false },
@@ -1774,14 +1777,53 @@ describe('query_rows (plan #2109.4)', () => {
     expect(empty.ok === false && empty.error).toContain('query job_search.roles with company_id for the role ids');
   });
 
-  it('tells a client filtering applications by company name to go through the role (26 November)', async () => {
-    const byName = await run({ where: [{ column: 'company_name', op: 'equals', value: 'Ramp' }] });
+  it('tells a client filtering applications by company name with another op to go through the role (26 November)', async () => {
+    const byName = await run({ where: [{ column: 'company_name', op: 'empty' }] });
     expect(byName.ok === false && byName.error).toContain('find the company id in job_search.companies');
+  });
+
+  it("reads applications filtered by company name through the person's companies and roles (7 December)", async () => {
+    const FITCH = '00000000-0000-4000-8000-0000000000f1';
+    const BETA = '00000000-0000-4000-8000-0000000000f2';
+    const THEIR_FITCH = '00000000-0000-4000-8000-0000000000f3';
+    const OTHER_ROLE = '00000000-0000-4000-8000-0000000000c2';
+    const THEIR_ROLE = '00000000-0000-4000-8000-0000000000c3';
+    const withCompanies: Tables = {
+      'job_search.companies': [
+        { id: FITCH, user_id: ME, name: 'Fitch Ratings' },
+        { id: BETA, user_id: ME, name: 'Beta' },
+        { id: THEIR_FITCH, user_id: THEM, name: 'Fitch Ratings' },
+      ],
+      'job_search.roles': [
+        { id: ROLE, user_id: ME, title: 'Analyst at Fitch', company_id: FITCH },
+        { id: OTHER_ROLE, user_id: ME, title: 'Analyst at Beta', company_id: BETA },
+        { id: THEIR_ROLE, user_id: THEM, title: 'Analyst at Fitch', company_id: THEIR_FITCH },
+      ],
+      'job_search.applications': [
+        app(1, ME, 'applied'),
+        app(2, ME, 'applied', { role_id: OTHER_ROLE }),
+        app(3, THEM, 'applied', { role_id: THEIR_ROLE }),
+      ],
+    };
+    const ask = (where: unknown[]) =>
+      executeAskTool('query_rows', { table: 'job_search.applications', where }, context(withCompanies));
+
+    // Connector call afd9f69e: where company contains "Fitch".
+    const contains = await ask([{ column: 'company', op: 'contains', value: 'Fitch' }]);
+    expect(expectLinkedRows(contains).map((r) => r.title)).toEqual(['Next 1']);
+    expect(contains.ok && contains.note).toContain('Read company through job_search.companies by name (1 matched)');
+    expect(contains.ok && contains.note).not.toContain('has no column');
+
+    const named = await ask([{ column: 'company_name', op: 'equals', value: 'Beta' }]);
+    expect(expectLinkedRows(named).map((r) => r.title)).toEqual(['Next 2']);
+
+    const nowhere = await ask([{ column: 'company', op: 'contains', value: 'Moody' }]);
+    expect(nowhere.ok && nowhere.totals).toEqual({ matched: 0, shown: 0 });
   });
 
   it('refuses a column the table does not have, wherever it is named', async () => {
     for (const input of [
-      { where: [{ column: 'company_name', op: 'equals', value: 'Acme' }] },
+      { where: [{ column: 'company_size', op: 'equals', value: 'Acme' }] },
       { group_by: 'company_name' },
       { columns: ['title'] },
       { order: { column: 'salary' } },

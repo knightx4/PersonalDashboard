@@ -315,7 +315,10 @@ when you see a cause of failure that one fix will not remove.
      `lib/ask/query.ts`). Done 5 December: job_search.applications filtered
      by company_id (refused with a hint since 26 November, sent again twice
      on 5 December) now reads the person's roles at that company and filters
-     role_id by them (`LINKED_COLUMN_FILTERS`). When a hint is ignored for a
+     role_id by them (`LINKED_COLUMN_FILTERS`). Done 8 December: a company
+     given by name (`company` or `company_name`, equals, one_of or contains)
+     reads through job_search.companies by name, then the roles, then role_id
+     (a connected app sent company contains "Fitch" on 7 December). When a hint is ignored for a
      week, make the tool take the call instead. Left: other writes' refs still need the whole id.
      Done 21 November: the vault writes take a note's path (with or without
      `.md`) as its ref (`noteNamed` in `lib/dash/vault-writes.ts`), and a
