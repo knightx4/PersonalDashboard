@@ -1101,8 +1101,12 @@ function threadHref(ref: string): string | null {
  * purchase open on the page of the thing they belong to, which takes one read
  * per table. A read that fails leaves the workspace's landing page.
  */
-async function recallHrefs(ctx: AskContext, hits: readonly MemoryRowHit[]): Promise<Map<string, string>> {
+async function recallHrefs(
+  ctx: AskContext,
+  hits: readonly MemoryRowHit[],
+): Promise<{ hrefs: Map<string, string>; failed: string[] }> {
   const out = new Map<string, string>();
+  const failed: string[] = [];
   const refs = (table: string) => hits.filter((h) => h.sourceTable === table).map((h) => h.sourceRef);
 
   for (const hit of hits) {
@@ -1124,6 +1128,7 @@ async function recallHrefs(ctx: AskContext, hits: readonly MemoryRowHit[]): Prom
     reads.push(
       work().catch((error) => {
         console.error(`ask recall links ${label}`, error instanceof Error ? error.message : error);
+        failed.push(label);
       }),
     );
 
@@ -1249,8 +1254,18 @@ async function recallHrefs(ctx: AskContext, hits: readonly MemoryRowHit[]): Prom
   }
 
   await Promise.all(reads);
-  return out;
+  return { hrefs: out, failed };
 }
+
+/** What a failed link read is called in recall's note, with no full stop (unreadIn reads to the first). */
+const RECALL_LINK_LABELS: Record<string, string> = {
+  'job_search.notes': 'job search notes',
+  'job_search.interviews': 'interview notes',
+  'goals.items': 'goals and steps',
+  learn: 'Learn notes and cards',
+  'public.order_items': 'purchases',
+  dev: 'Dev rows',
+};
 
 const BY: Record<Author, string> = { me: 'the person', dash: 'Dash' };
 
@@ -1311,7 +1326,7 @@ export async function recallLookup(ctx: AskContext, input: Input): Promise<AskTo
   );
 
   const listed = hits.slice(0, RECALL_ROWS);
-  const hrefs = await recallHrefs(ctx, listed);
+  const { hrefs, failed } = await recallHrefs(ctx, listed);
 
   const rows: AskRow[] = listed.map((hit) => {
     const shown = hit.passages.slice(0, RECALL_PASSAGES_PER_ROW).map((passage) => ({
@@ -1350,6 +1365,10 @@ export async function recallLookup(ctx: AskContext, input: Input): Promise<AskTo
       'Ranked by closeness of meaning to the question, not by shared words, so a passage can be near without answering it: use only the ones that do, and say so if none does. ' +
       "Each passage says who wrote it: 'the person' is their own writing, 'Dash' is text Dash wrote for them (drafts, files, results, Learn cards). When they ask what they said or wrote, answer from their own passages and name anything of Dash's as Dash's. " +
       (byDash && !onlyMine ? 'Pass only_mine to leave Dash’s writing out. ' : '') +
-      `${matchedNote(hits.length, listed.length)}, closest first.`,
+      `${matchedNote(hits.length, listed.length)}, closest first.` +
+      // The connector's log reads "Could not read: …." as a partial answer (unreadIn).
+      (failed.length > 0
+        ? ` Could not read: the pages of the ${failed.map((label) => RECALL_LINK_LABELS[label] ?? 'other rows').join(', ')}. Those rows link to their workspace instead; the passages are whole.`
+        : ''),
   };
 }

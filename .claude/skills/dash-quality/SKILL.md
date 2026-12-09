@@ -282,7 +282,11 @@ when you see a cause of failure that one fix will not remove.
      as partial.
      Done 7 December: `agenda` names the sources that did not answer
      ("Could not read: Bills and renewals.", from `loadAgenda`'s `failed`),
-     so the connector logs it as partial. Left: `recall`'s totals.
+     so the connector logs it as partial. Done 9 December: `recall` never
+     dropped a row whose link read failed (it opens on its workspace's page
+     and the totals hold), but the failure was silent; its note now says
+     "Could not read: the pages of the job search notes." and the connector
+     logs the call as partial.
    - The connector counts every ref as seen (`seen: () => …` in
      `lib/connector/writes.ts`), so a write that takes two tables reads a
      bare id as the first. On 15 November `add_role_note` refused 11

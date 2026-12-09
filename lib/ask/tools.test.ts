@@ -1259,6 +1259,32 @@ describe('recall', () => {
     expect(note.detail?.closeness).toBe(0.62);
   });
 
+  it('says which links it could not read, so the connector logs the answer as partial', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const rows = fakeDb(tables);
+    const failingJobs: AskDb = async (schema) =>
+      schema === 'job_search'
+        ? ({
+            from: () => {
+              throw new Error('connection reset');
+            },
+          } as unknown as SchemaClient)
+        : rows(schema);
+    const result = await executeAskTool('recall', { question: 'what did I say I want from my next job?' }, {
+      ...context(tables, { embedQuestion }),
+      db: failingJobs,
+    });
+    const linked = expectLinkedRows(result);
+    // Every row is still listed, on its workspace's page.
+    expect(linked.find((r) => r.table === 'job_search.notes')?.href).toBe('/jobs');
+    expect(linked.find((r) => r.table === 'learn.card_notes')?.href).toBe('/learn/c/k1');
+    const note = result.ok ? result.note : undefined;
+    expect(unreadIn(note)).toBe('Could not read: the pages of the job search notes, interview notes.');
+
+    const clean = await recall({ question: 'what did I say I want from my next job?' });
+    expect(unreadIn(clean.result.ok ? clean.result.note : undefined)).toBeNull();
+  });
+
   it("labels Dash's writing as Dash's and leaves it out when asked for the person's own", async () => {
     const both = await recall({ question: 'what did I say I want from my next job?' });
     const file = expectLinkedRows(both.result).find((r) => r.table === 'core.files')!;
