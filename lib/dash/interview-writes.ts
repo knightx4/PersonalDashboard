@@ -79,23 +79,18 @@ async function applicationFor(
   jobs: Awaited<ReturnType<DashWriteContext['db']>>,
   ref: string,
 ): Promise<{ applicationId: string; roleId: string; roleTitle: string }> {
-  const table = [ROLE, APPLICATION].find((t) => ctx.seen(t, ref));
-  if (!table || !isUuid(ref)) {
+  const tables = [ROLE, APPLICATION].filter((t) => ctx.seen(t, ref));
+  if (!tables.length || !isUuid(ref)) {
     throw new Refused(
       `No lookup in this conversation returned ${ROLE} or ${APPLICATION} ${ref}. Look it up first and use the ref it gives.`,
     );
   }
 
-  let applicationId: string;
-  let roleId: string;
-  if (table === APPLICATION) {
-    const application = await one<{ id: string; role_id: string }>(
-      jobs.from('applications').select('id, role_id').eq('id', ref).eq('user_id', ctx.userId).limit(1),
-    );
-    if (!application) throw new Refused('That application is not one of theirs.');
-    applicationId = application.id;
-    roleId = application.role_id;
-  } else {
+  // The connector counts every ref as seen, so a bare id arrives here as
+  // both: read it as a role first, then as an application, as add_role_note
+  // does (15 November). In Ask only the table a lookup returned is tried.
+  let found: { applicationId: string; roleId: string } | null = null;
+  if (tables.includes(ROLE)) {
     const { data, error } = await jobs
       .from('applications')
       .select('id, attempt')
@@ -105,10 +100,17 @@ async function applicationFor(
     const latest = ((data ?? []) as { id: string; attempt: number | null }[]).reduce<
       { id: string; attempt: number | null } | null
     >((held, row) => (!held || (row.attempt ?? 0) > (held.attempt ?? 0) ? row : held), null);
-    if (!latest) throw new Refused('That role is not one of theirs, or it has no application to add a round to.');
-    applicationId = latest.id;
-    roleId = ref;
+    if (latest) found = { applicationId: latest.id, roleId: ref };
   }
+  if (!found && tables.includes(APPLICATION)) {
+    const application = await one<{ id: string; role_id: string }>(
+      jobs.from('applications').select('id, role_id').eq('id', ref).eq('user_id', ctx.userId).limit(1),
+    );
+    if (application) found = { applicationId: application.id, roleId: application.role_id };
+    else if (!tables.includes(ROLE)) throw new Refused('That application is not one of theirs.');
+  }
+  if (!found) throw new Refused('That role is not one of theirs, or it has no application to add a round to.');
+  const { applicationId, roleId } = found;
 
   const role = await one<{ id: string; title: string; companies: { name: string } | null }>(
     jobs.from('roles').select('id, title, companies ( name )').eq('id', roleId).eq('user_id', ctx.userId).limit(1),

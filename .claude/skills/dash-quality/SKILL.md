@@ -290,8 +290,12 @@ when you see a cause of failure that one fix will not remove.
    - The connector counts every ref as seen (`seen: () => …` in
      `lib/connector/writes.ts`), so a write that takes two tables reads a
      bare id as the first. On 15 November `add_role_note` refused 11
-     application ids as roles; it now reads the id as either (fixed). Any
-     other write whose `seenRef` lists two tables needs the same check.
+     application ids as roles; it now reads the id as either (fixed). Done
+     10 December: `applicationFor` in `lib/dash/interview-writes.ts`
+     (add_interview_round, write_prep_note, link_round_email) had the same
+     fault and now reads a bare id as a role, then as an application; no
+     connected app had hit it yet (7 rounds added, all with role ids). No
+     other write picks between two tables by `seen`.
    - `recall` over the connector cannot record its embedding spend (token
      transactions are read-only, migration 0134), so it goes unrecorded.
    - ~~No lookup has a time limit.~~ Done 14 November with item 2: 20 seconds each.
