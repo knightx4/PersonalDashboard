@@ -26,7 +26,7 @@ export function AddCourse() {
             className="min-h-11 min-w-0 flex-1"
             required
           />
-          <Button type="submit" pending={pending} className="shrink-0">
+          <Button type="submit" pending={pending} pendingLabel="Starting…" className="shrink-0">
             Build it
           </Button>
         </div>

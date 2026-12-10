@@ -308,11 +308,11 @@ export function AnswerBox({
       {hint && <FieldHint>This closes the question. Nothing is committed against it.</FieldHint>}
       <div className="flex flex-wrap items-center gap-1">
         {routine ? (
-          <DashAction type="submit" size="sm" pending={pending} routine={routine} what="Where the answer goes">
+          <DashAction type="submit" size="sm" pending={pending} pendingLabel="Sending…" routine={routine} what="Where the answer goes">
             {resolution ? 'Record the new answer' : 'Answer'}
           </DashAction>
         ) : (
-          <Button type="submit" size="sm" pending={pending}>
+          <Button type="submit" size="sm" pending={pending} pendingLabel="Saving…">
             {resolution ? 'Record the new answer' : 'Answer'}
           </Button>
         )}

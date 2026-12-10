@@ -1343,6 +1343,7 @@ export const COMPONENT_SURFACES: Readonly<Record<string, readonly string[]>> = {
     'components/ui/skeleton.tsx',
     'components/ui/sparkline.tsx',
     'components/ui/stat.tsx',
+    'components/ui/submit-button.tsx',
     'components/ui/status-glyph.tsx',
     'components/ui/table.tsx',
     'components/ui/tabs.tsx',

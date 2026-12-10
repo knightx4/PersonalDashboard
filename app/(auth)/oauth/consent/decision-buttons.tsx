@@ -1,26 +1,20 @@
 'use client';
 
-import { useFormStatus } from 'react-dom';
-import { Button } from '@/components/ui/button';
+import { SubmitButton } from '@/components/ui/submit-button';
 
-/** Allow and Refuse, held while Supabase answers so neither is pressed twice. */
+/**
+ * Allow and Refuse, held while Supabase answers so neither is pressed twice.
+ * The one pressed says so; the other is shut with its word unchanged.
+ */
 export function DecisionButtons() {
-  const { pending } = useFormStatus();
   return (
     <>
-      <Button type="submit" name="decision" value="allow" className="flex-1" pending={pending}>
-        {pending ? 'One moment…' : 'Allow'}
-      </Button>
-      <Button
-        type="submit"
-        name="decision"
-        value="refuse"
-        variant="secondary"
-        className="flex-1"
-        disabled={pending}
-      >
+      <SubmitButton name="decision" value="allow" className="flex-1" pendingLabel="One moment…">
+        Allow
+      </SubmitButton>
+      <SubmitButton name="decision" value="refuse" variant="secondary" className="flex-1" pendingLabel="Refusing…">
         Refuse
-      </Button>
+      </SubmitButton>
     </>
   );
 }

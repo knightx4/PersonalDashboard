@@ -224,7 +224,7 @@ function Answer({ row, run, pending }: { row: InboxRow; run: ReturnType<typeof u
         placeholder="Your answer"
         className="w-full max-sm:min-h-11 sm:w-72"
       />
-      <Button type="submit" size="sm" pending={pending}>
+      <Button type="submit" size="sm" pending={pending} pendingLabel="Sending…">
         Send
       </Button>
       <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>

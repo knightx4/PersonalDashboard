@@ -727,7 +727,7 @@ function AddRowBox({
             className={cn('w-full', state.error && 'border-danger')}
           />
         </label>
-        <Button type="submit" pending={busy}>
+        <Button type="submit" pending={busy} pendingLabel="Adding…">
           Add
         </Button>
       </div>
@@ -779,7 +779,7 @@ function AddLinkedBox({
       <input type="hidden" name="list" value={list.name} />
       <div className="flex flex-wrap items-center gap-2">
         <LinkPicker value={choice} onChange={setChoice} />
-        <Button type="submit" pending={pending} disabled={!choice}>
+        <Button type="submit" pending={pending} pendingLabel="Adding…" disabled={!choice}>
           Add
         </Button>
         <Button type="button" variant="ghost" onClick={onClose}>
@@ -817,7 +817,7 @@ export function NewListForm({ goalId, onClose }: { goalId: string; onClose: () =
             if (event.key === 'Escape') onClose();
           }}
         />
-        <Button type="submit" pending={pending}>
+        <Button type="submit" pending={pending} pendingLabel="Starting…">
           Start the list
         </Button>
         <Button type="button" variant="ghost" onClick={onClose}>

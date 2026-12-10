@@ -329,7 +329,7 @@ function IdeaCard({ idea, dismissed = false }: { idea: IdeaRow; dismissed?: bool
             {dismissed && (
               <form action={asideAction}>
                 <input type="hidden" name="id" value={idea.id} />
-                <Button type="submit" size="sm" variant="ghost" pending={asidePending}>
+                <Button type="submit" size="sm" variant="ghost" pending={asidePending} pendingLabel="Bringing back…">
                   Bring back
                 </Button>
               </form>

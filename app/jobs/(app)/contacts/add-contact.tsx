@@ -80,7 +80,7 @@ export function AddContact({
         <FieldError>{state.error}</FieldError>
 
         <div className="flex items-center gap-2">
-          <Button type="submit" size="sm" pending={pending}>
+          <Button type="submit" size="sm" pending={pending} pendingLabel="Adding…">
             Add contact
           </Button>
           <Link href={closeHref} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>

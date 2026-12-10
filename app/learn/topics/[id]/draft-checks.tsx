@@ -127,7 +127,16 @@ function CheckRow({
 function MarkAllButton({ target, count }: { target: string; count: number }) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" form={MARK_FORM} name="target" value={target} size="sm" variant="secondary" pending={pending}>
+    <Button
+      type="submit"
+      form={MARK_FORM}
+      name="target"
+      value={target}
+      size="sm"
+      variant="secondary"
+      pending={pending}
+      pendingLabel="Marking…"
+    >
       {count === 1 ? 'Mark it personal' : count === 2 ? 'Mark both personal' : `Mark all ${count} personal`}
     </Button>
   );

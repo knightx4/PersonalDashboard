@@ -113,7 +113,7 @@ export function ToSessionForm({
           </option>
         ))}
       </Select>
-      <Button type="submit" size="sm" variant="secondary" pending={sending} disabled={choices === null}>
+      <Button type="submit" size="sm" variant="secondary" pending={sending} pendingLabel="Starting…" disabled={choices === null}>
         Start the thread
       </Button>
       <Button type="button" size="sm" variant="ghost" onClick={onClose} disabled={sending}>

@@ -221,7 +221,7 @@ function KindForm({
         />
       </Field>
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" size="sm" pending={saving}>
+        <Button type="submit" size="sm" pending={saving} pendingLabel="Saving…">
           Save
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={onDone}>

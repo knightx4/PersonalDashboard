@@ -514,6 +514,7 @@ function HelpMePlan({ goalId, small = false }: { goalId: string; small?: boolean
         size={small ? 'xs' : 'sm'}
         variant="secondary"
         pending={starting}
+        pendingLabel="Starting…"
         className={cn(small && 'px-2.5')}
       >
         Help me plan this

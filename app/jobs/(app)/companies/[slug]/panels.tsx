@@ -865,7 +865,7 @@ function Contacts({
                 </option>
               ))}
             </Select>
-            <Button type="submit" size="sm" pending={pending}>
+            <Button type="submit" size="sm" pending={pending} pendingLabel="Adding…">
               Add person
             </Button>
             <Button type="button" size="sm" variant="ghost" onClick={() => setAdding(false)}>

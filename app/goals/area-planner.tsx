@@ -76,6 +76,7 @@ export function AreaPlanner({
               size="sm"
               variant={hasGoals ? 'ghost' : 'secondary'}
               pending={starting}
+              pendingLabel="Starting…"
               disabled={running !== null}
               run={running !== null && run ? { table: 'goals.runs', id: run.runId, going: true } : null}
               routine="goals"

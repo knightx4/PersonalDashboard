@@ -380,7 +380,7 @@ function PreviewForm({
       )}
 
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" size="sm" pending={saving} disabled={kept.length === 0}>
+        <Button type="submit" size="sm" pending={saving} pendingLabel="Saving…" disabled={kept.length === 0}>
           {many && kept.length > 1 ? `Save ${kept.length} rows` : 'Save'}
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={onBack}>

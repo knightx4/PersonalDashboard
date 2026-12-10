@@ -199,7 +199,7 @@ function FlagItem({ flag }: { flag: GoalFlag }) {
         {open && (
           <form action={dismiss} className="flex items-center gap-2">
             <input type="hidden" name="id" value={flag.id} />
-            <Button type="submit" size="sm" variant="ghost" pending={dismissing}>
+            <Button type="submit" size="sm" variant="ghost" pending={dismissing} pendingLabel="Putting aside…">
               Put aside
             </Button>
             <FieldError>{state.error}</FieldError>

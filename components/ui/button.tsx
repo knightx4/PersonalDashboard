@@ -77,9 +77,27 @@ export type ButtonProps = React.ComponentProps<'button'> &
      * a transition is the reason.
      */
     pending?: boolean;
+    /**
+     * What the button says while `pending`: "Saving…", "Deleting…". It
+     * stands in place of the children, icon included, so the words change
+     * and not only the opacity (docs/LATENCY-PENDING.md). A write on the
+     * pending tier passes one; a button whose children already read
+     * `pending` can leave it out.
+     */
+    pendingLabel?: React.ReactNode;
   };
 
-export function Button({ className, variant, size, pressed, pending, disabled, ...props }: ButtonProps) {
+export function Button({
+  className,
+  variant,
+  size,
+  pressed,
+  pending,
+  pendingLabel,
+  disabled,
+  children,
+  ...props
+}: ButtonProps) {
   return (
     <button
       className={cn(button({ variant, size, pressed: pressed ?? false }), className)}
@@ -88,7 +106,9 @@ export function Button({ className, variant, size, pressed, pending, disabled, .
       aria-busy={pending || undefined}
       aria-live={pending === undefined ? undefined : 'polite'}
       {...props}
-    />
+    >
+      {pending && pendingLabel !== undefined ? pendingLabel : children}
+    </button>
   );
 }
 

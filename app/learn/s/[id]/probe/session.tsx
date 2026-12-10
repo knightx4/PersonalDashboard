@@ -3,6 +3,7 @@
 import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { Button } from '@/components/ui/button';
+import { SubmitButton, SubmitDashAction } from '@/components/ui/submit-button';
 import { DashAction } from '@/components/ui/dash-action';
 import { cardVariants } from '@/components/ui/card';
 import { KindBadge } from '@/components/learn/kind-badge';
@@ -76,15 +77,19 @@ function AskButton({ label }: { label: string }) {
 
 /** Sends a picked answer with how sure you were. */
 function CheckButton() {
-  const { pending } = useFormStatus();
+  const { pending, data } = useFormStatus();
+  // The same form posts "I don't know" and "I already know this", which say
+  // so on their own buttons; this one says Checking only for its own press.
+  const checking = pending && !data?.get('dontKnow') && !data?.get('known');
   return (
     <DashAction
       type="submit"
-      pending={pending}
+      pending={checking}
+      disabled={pending}
       paid="app/learn/s/[id]/probe/actions.ts#answerQuestion"
       what="Cost of answering"
     >
-      {pending ? 'Checking…' : 'Check my answer'}
+      {checking ? 'Checking…' : 'Check my answer'}
     </DashAction>
   );
 }
@@ -95,11 +100,10 @@ function CheckButton() {
  * said about how sure goes with it.
  */
 function DontKnowButton() {
-  const { pending } = useFormStatus();
   return (
-    <Button type="submit" variant="ghost" name="dontKnow" value="1" formNoValidate disabled={pending}>
+    <SubmitButton variant="ghost" name="dontKnow" value="1" formNoValidate pendingLabel="Saving…">
       I don&rsquo;t know
-    </Button>
+    </SubmitButton>
   );
 }
 
@@ -112,11 +116,10 @@ function DontKnowButton() {
  * marked known on your word, and the case is left unanswered.
  */
 function KnownButton({ declare }: { declare: (formData: FormData) => void }) {
-  const { pending } = useFormStatus();
   return (
-    <Button type="submit" variant="ghost" formAction={declare} formNoValidate pending={pending}>
+    <SubmitButton variant="ghost" name="known" value="1" formAction={declare} formNoValidate pendingLabel="Saving…">
       I already know this
-    </Button>
+    </SubmitButton>
   );
 }
 
@@ -169,14 +172,14 @@ function Floor({ subjectId, conceptId }: { subjectId: string; conceptId: string 
         </ul>
 
         <div className="mt-3 flex items-center gap-3">
-          <DashAction
-            type="submit"
+          <SubmitDashAction
+            pendingLabel="Adding…"
             variant="secondary"
             paid="app/learn/s/[id]/probe/actions.ts#approveFloor"
             what="Cost of adding them"
           >
             Add these underneath
-          </DashAction>
+          </SubmitDashAction>
           {saved.error && <span className="text-ui text-danger">{saved.error}</span>}
         </div>
       </form>
@@ -192,14 +195,14 @@ function Floor({ subjectId, conceptId }: { subjectId: string; conceptId: string 
         usually the graph starting too high rather than anything about you.
       </p>
       <div className="mt-2 flex flex-wrap items-center gap-3">
-        <DashAction
-          type="submit"
+        <SubmitDashAction
+          pendingLabel="Starting…"
           variant="ghost"
           paid="app/learn/s/[id]/probe/actions.ts#findFloor"
           what="Cost of working it out"
         >
           Work out what it rests on
-        </DashAction>
+        </SubmitDashAction>
         {state.message && <span className="text-ui text-ink-muted">{state.message}</span>}
         {state.error && <span className="text-ui text-danger">{state.error}</span>}
       </div>

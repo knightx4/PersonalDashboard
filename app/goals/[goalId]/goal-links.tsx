@@ -6,6 +6,7 @@ import { GraduationCap } from 'lucide-react';
 import { ActionMenu } from '@/components/ui/action-menu';
 import { AddTrigger } from '@/components/ui/add-trigger';
 import { Button } from '@/components/ui/button';
+import { SubmitButton } from '@/components/ui/submit-button';
 import { Card } from '@/components/ui/card';
 import { ChipSelect } from '@/components/ui/field';
 import { useToast } from '@/components/ui/toast';
@@ -252,9 +253,9 @@ function AddLinks({
       {canLinkSearch && (
         <form action={linkSearch}>
           <input type="hidden" name="goalId" value={goalId} />
-          <Button type="submit" size="sm" variant="ghost">
+          <SubmitButton size="sm" variant="ghost" pendingLabel="Linking…">
             Link the job search
-          </Button>
+          </SubmitButton>
         </form>
       )}
       <Button type="button" size="sm" variant="ghost" className="ml-auto" onClick={onCancel}>

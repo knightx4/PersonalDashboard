@@ -378,7 +378,7 @@ function BlockForm({
             <Button type="button" size="sm" variant="ghost" onClick={onDone}>
               Cancel
             </Button>
-            <Button type="submit" size="sm" pending={pending}>
+            <Button type="submit" size="sm" pending={pending} pendingLabel="Saving…">
               {node.status === 'blocked' ? 'Save' : 'Block'}
             </Button>
           </div>

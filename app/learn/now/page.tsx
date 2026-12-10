@@ -1,6 +1,6 @@
 import Link, { linkVariants } from '@/components/ui/link';
 import { z } from 'zod';
-import { DashAction } from '@/components/ui/dash-action';
+import { SubmitDashAction } from '@/components/ui/submit-button';
 import { requireUser } from '@/lib/auth/server';
 import { createLearnClient } from '@/lib/learn/auth/server';
 import { countReadyCards, loadFeedPage } from '@/lib/learn/feed/load';
@@ -282,15 +282,15 @@ export default async function NowPage({
                     {url ? (
                       <form action={openReading} className="flex flex-wrap items-center gap-1">
                         <input type="hidden" name="readingId" value={reading.id} />
-                        <DashAction
-                          type="submit"
+                        <SubmitDashAction
+                          pendingLabel="Opening…"
                           variant="primary"
                           size="sm"
                           paid="app/learn/r/[id]/actions.ts#openReading"
                           what="Cost of finding the passage"
                         >
                           Open at the passage
-                        </DashAction>
+                        </SubmitDashAction>
                       </form>
                     ) : (
                       <Link

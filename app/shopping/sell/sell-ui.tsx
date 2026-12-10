@@ -25,6 +25,7 @@ import type { SellQueueRow } from '@/lib/sell/load-for-sale';
 import type { SellPath } from '@/lib/sell/route';
 import { cardVariants } from '@/components/ui/card';
 import { cn } from '@/lib/cn';
+import { useFormStatus } from 'react-dom';
 import { BilledPress } from './billed-press';
 
 const PRICE_HINT = 'app/shopping/sell/actions.ts#priceSellItems';
@@ -261,7 +262,7 @@ function RowActions({
         <form action={noteAction}>
           <input type="hidden" name="id" value={row.inventoryItemId} />
           <input type="hidden" name="note" value={`Sell assistant: ${PATH_LABEL[row.path]}`} />
-          <Button type="submit" size="sm" variant="secondary" disabled={notePending}>
+          <Button type="submit" size="sm" variant="secondary" pending={notePending} pendingLabel="Saving…">
             I’ll list this myself
           </Button>
         </form>
@@ -272,7 +273,7 @@ function RowActions({
           <input type="hidden" name="id" value={row.inventoryItemId} />
           <input type="hidden" name="disposal_method" value="donated" />
           <input type="hidden" name="disposal_proceeds" value="" />
-          <Button type="submit" size="sm" variant="secondary" disabled={disposePending}>
+          <Button type="submit" size="sm" variant="secondary" pending={disposePending} pendingLabel="Saving…">
             Mark donated
           </Button>
         </form>
@@ -291,7 +292,7 @@ function RowActions({
                 : ''
             }
           />
-          <Button type="submit" size="sm" disabled={disposePending}>
+          <Button type="submit" size="sm" pending={disposePending} pendingLabel="Saving…">
             Mark sold to buyback
           </Button>
         </form>
@@ -301,7 +302,7 @@ function RowActions({
       <form action={unmarkAction}>
         <input type="hidden" name="id" value={row.inventoryItemId} />
         <input type="hidden" name="for_sale" value="false" />
-        <Button type="submit" size="sm" variant="ghost" disabled={unmarkPending}>
+        <Button type="submit" size="sm" variant="ghost" pending={unmarkPending} pendingLabel="Saving…">
           Not for sale
         </Button>
       </form>
@@ -447,7 +448,7 @@ export function SellQueue({
           <div className="flex flex-wrap items-center gap-2">
             {unpricedCount > 0 && (
               <form action={priceAction}>
-                <BilledPress
+                <PricePress
                   billed={paid}
                   type="submit"
                   size="sm"
@@ -456,14 +457,14 @@ export function SellQueue({
                   count={thisRun}
                   what="Cost of pricing the unpriced"
                 >
-                  {pricePending ? 'Pricing…' : `Price all ${thisRun} unpriced`}
-                </BilledPress>
+                  {`Price all ${thisRun} unpriced`}
+                </PricePress>
               </form>
             )}
 
             <form action={priceAction}>
               <input type="hidden" name="ids" value={selectedIds.join(',')} />
-              <BilledPress
+              <PricePress
                 billed={paid}
                 type="submit"
                 size="sm"
@@ -474,14 +475,14 @@ export function SellQueue({
                 what="Cost of pricing the selected"
               >
                 {`Price ${selectedIds.length} selected`}
-              </BilledPress>
+              </PricePress>
             </form>
 
             {/* Prices go stale and lookups come back empty, so "already priced"
                 cannot be the end of it. */}
             <form action={priceAction}>
               <input type="hidden" name="rescan" value="1" />
-              <BilledPress
+              <PricePress
                 billed={paid}
                 type="submit"
                 size="sm"
@@ -492,7 +493,7 @@ export function SellQueue({
                 what="Cost of the rescan"
               >
                 Rescan everything
-              </BilledPress>
+              </PricePress>
             </form>
 
             <Button
@@ -575,4 +576,13 @@ export function SellQueue({
       )}
     </div>
   );
+}
+
+/**
+ * A pricing press in its own form. The three share one write, so all three
+ * are shut while it runs, and only the one pressed says Pricing.
+ */
+function PricePress(props: React.ComponentProps<typeof BilledPress>) {
+  const { pending } = useFormStatus();
+  return <BilledPress {...props} pending={pending} pendingLabel="Pricing…" />;
 }

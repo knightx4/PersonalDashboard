@@ -213,7 +213,7 @@ export function FollowUpCard({
                 onChange={(event) => setNewPerson({ ...newPerson, linkedinUrl: event.target.value })}
               />
               <div className="flex gap-2 sm:col-span-3">
-                <Button size="sm" type="submit" pending={working === 'add'} disabled={busy || !newPerson.name.trim()}>
+                <Button size="sm" type="submit" pending={working === 'add'} pendingLabel="Adding…" disabled={busy || !newPerson.name.trim()}>
                   Add to the list
                 </Button>
                 <Button size="sm" variant="ghost" type="button" disabled={busy} onClick={() => setAdding(false)}>

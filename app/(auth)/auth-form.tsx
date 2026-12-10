@@ -3,6 +3,7 @@
 import { useActionState } from 'react';
 import { useFormStatus } from 'react-dom';
 import { Button } from '@/components/ui/button';
+import { SubmitButton } from '@/components/ui/submit-button';
 import { Field, Input } from '@/components/ui/field';
 import { SectionLabel } from '@/components/ui/section-heading';
 import { signIn, signInWithGoogle, signUp, type AuthState } from './actions';
@@ -29,7 +30,7 @@ export function AuthForm({ mode, next }: { mode: 'signin' | 'signup'; next?: str
        */}
       <form action={signInWithGoogle}>
         <input type="hidden" name="next" value={next ?? '/onboarding'} />
-        <Button type="submit" variant="secondary" className="w-full">
+        <SubmitButton variant="secondary" className="w-full" pendingLabel="One moment…">
           {/* ui-ok-file: raw-hex — Google's brand hexes, below. A logo is
               somebody else's object and does not follow our themes, the same
               reason the module marks carry fixed hexes. */}
@@ -52,7 +53,7 @@ export function AuthForm({ mode, next }: { mode: 'signin' | 'signup'; next?: str
             />
           </svg>
           Continue with Google
-        </Button>
+        </SubmitButton>
       </form>
 
       <div className="flex items-center gap-3">

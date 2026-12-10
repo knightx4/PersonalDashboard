@@ -264,7 +264,7 @@ function SeenItButton({ stepId }: { stepId: string }) {
     <form action={close} className="flex flex-wrap items-center gap-2">
       <input type="hidden" name="id" value={stepId} />
       <input type="hidden" name="status" value="done" />
-      <Button type="submit" size="sm" variant="secondary" pending={closing}>
+      <Button type="submit" size="sm" variant="secondary" pending={closing} pendingLabel="Closing…">
         Seen it
       </Button>
       <span className="text-small text-ink-muted">
@@ -784,6 +784,7 @@ function ConfirmButton({
       size="sm"
       variant="secondary"
       pending={confirming}
+      pendingLabel={updates ? 'Updating…' : 'Confirming…'}
       aria-label={
         updates
           ? `Update the saved row with this draft ${source}`
@@ -867,7 +868,7 @@ function AddRecordForm({
         ))}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" size="sm" pending={saving}>
+        <Button type="submit" size="sm" pending={saving} pendingLabel="Adding…">
           Add
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={onCancel}>

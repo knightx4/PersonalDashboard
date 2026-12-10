@@ -66,7 +66,7 @@ export function YourCopy({
       />
       {state.error && <FieldError id="read-copy-error">{state.error}</FieldError>}
       <div>
-        <Button type="submit" variant="secondary" pending={pending}>
+        <Button type="submit" variant="secondary" pending={pending} pendingLabel="Starting…">
           Prepare it from my copy
         </Button>
       </div>

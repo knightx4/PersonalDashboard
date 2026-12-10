@@ -5,6 +5,7 @@ import { useActionState, useState, useTransition } from 'react';
 import { BellRing, Copy, ExternalLink } from 'lucide-react';
 import { FileBody } from '@/components/files/file-body';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { SubmitButton } from '@/components/ui/submit-button';
 import { DashMark } from '@/components/ui/dash-mark';
 import { Input } from '@/components/ui/field';
 import { LinkedText } from '@/components/ui/linked-text';
@@ -262,25 +263,24 @@ export function TodayRow({
                 {item.action}
               </Button>
             ) : (
-              <Button type="submit" name={primary?.[0]} value={primary?.[1]} pending={pending}>
+              <SubmitButton
+                name={primary?.[0]}
+                value={primary?.[1]}
+                disabled={pending}
+                pendingLabel={field ? 'Sending…' : 'Saving…'}
+              >
                 {!field && closing && <StatusGlyph glyph={LIFECYCLE_GLYPH[closing]} />}
                 {field ? 'Send' : item.action}
-              </Button>
+              </SubmitButton>
             )}
             {item.kind === 'suggestion' && (
               <DeclineSuggestion id={item.id} title={item.title} onAside={onAside} />
             )}
             {item.kind === 'step' && <DropStep id={item.id} title={item.title} onAside={onAside} />}
             {second && (
-              <Button
-                type="submit"
-                name={second[0]}
-                value={second[1]}
-                variant="ghost"
-                pending={pending}
-              >
+              <SubmitButton name={second[0]} value={second[1]} variant="ghost" disabled={pending}>
                 {second[2]}
-              </Button>
+              </SubmitButton>
             )}
             <span className="ml-auto flex items-center gap-1">
               {preparable && <PrepareButton item={item} onHanded={onHanded} />}

@@ -247,7 +247,7 @@ function SetupJob({
           <input type="hidden" name="id" value={node.id} />
           <input type="hidden" name="status" value="done" />
           <FieldHint>This closes the step. Nothing is committed against it.</FieldHint>
-          <Button type="submit" size="sm" pending={pending}>
+          <Button type="submit" size="sm" pending={pending} pendingLabel="Saving…">
             I have set this up
           </Button>
           <FieldError>{error}</FieldError>

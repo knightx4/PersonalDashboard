@@ -69,7 +69,7 @@ function ChangeRow({ runId, line, href }: { runId: string; line: ChangeLine; hre
             <form action={undo} className="-mr-2.5 flex items-center">
               <input type="hidden" name="runId" value={runId} />
               <input type="hidden" name="key" value={line.key} />
-              <Button type="submit" size="sm" variant="ghost" pending={pending}>
+              <Button type="submit" size="sm" variant="ghost" pending={pending} pendingLabel="Undoing…">
                 Undo
               </Button>
             </form>

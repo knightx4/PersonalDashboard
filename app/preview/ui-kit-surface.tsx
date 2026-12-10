@@ -1,6 +1,8 @@
 import { Card, CardSection } from '@/components/ui/card';
 import { Banner } from '@/components/ui/banner';
 import { DashAction } from '@/components/ui/dash-action';
+import { Button } from '@/components/ui/button';
+import { SubmitButton, SubmitDashAction } from '@/components/ui/submit-button';
 import type { CostEstimate } from '@/lib/core/spend/estimate-types';
 import { SONNET } from '@/lib/core/models';
 import { Disclosure } from '@/components/ui/disclosure';
@@ -168,6 +170,26 @@ export function UiKit() {
           <DashAction type="button" variant="link" estimate={GUESSED} what="Cost of the search">
             Find a reading on this idea
           </DashAction>
+        </div>
+      </Group>
+
+      <Group title="Submit buttons">
+        {/* At rest, then in flight: the words change, not only the opacity
+            (docs/LATENCY-PENDING.md). */}
+        <div className="flex flex-wrap items-center gap-3">
+          <SubmitButton pendingLabel="Saving…">Save</SubmitButton>
+          <Button type="submit" pending pendingLabel="Saving…">
+            Save
+          </Button>
+          <SubmitButton variant="danger" size="sm" pendingLabel="Deleting…">
+            Delete
+          </SubmitButton>
+          <Button type="submit" variant="danger" size="sm" pending pendingLabel="Deleting…">
+            Delete
+          </Button>
+          <SubmitDashAction size="sm" variant="secondary" pendingLabel="Starting…">
+            Plan this area
+          </SubmitDashAction>
         </div>
       </Group>
 

@@ -43,7 +43,7 @@ export function EditTask({ task, onDone }: { task: Task; onDone: () => void }) {
       <FieldError>{state.error}</FieldError>
 
       <div className="flex gap-2">
-        <Button type="submit" pending={pending}>
+        <Button type="submit" pending={pending} pendingLabel="Saving…">
           Save
         </Button>
         <Button type="button" variant="ghost" onClick={onDone}>

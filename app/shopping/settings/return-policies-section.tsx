@@ -17,6 +17,7 @@ import {
   type ActionState,
 } from '@/app/shopping/returns/actions';
 import { Button } from '@/components/ui/button';
+import { SubmitButton } from '@/components/ui/submit-button';
 import { FieldError, InlineInput, Input, Label } from '@/components/ui/field';
 import { Group } from '@/components/ui/disclosure';
 import { IconButton } from '@/components/ui/icon-button';
@@ -95,16 +96,9 @@ function PolicyRow({
           <p className="flex min-w-0 flex-wrap items-baseline gap-x-2 text-small text-ink-muted">
             <span>{policyMeta(policy)}</span>
             {policy.hasOverride && (
-              <Button
-                type="submit"
-                variant="link"
-                name="intent"
-                value="reset"
-                disabled={pending}
-                className="shrink-0"
-              >
+              <SubmitButton variant="link" name="intent" value="reset" pendingLabel="Saving…" className="shrink-0">
                 Use default
-              </Button>
+              </SubmitButton>
             )}
           </p>
         </div>

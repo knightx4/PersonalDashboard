@@ -1,7 +1,7 @@
 import { signOut } from '@/app/(auth)/actions';
 import { SettingsPage } from '@/components/patterns/settings-page';
 import { ThemePicker } from '@/components/shell/theme-picker';
-import { Button } from '@/components/ui/button';
+import { SubmitButton } from '@/components/ui/submit-button';
 import type { CaptureTokenListing } from '@/lib/capture/tokens';
 import type { ConnectedApp } from '@/lib/connector/apps';
 import { MODULES, type ModuleId } from '@/lib/modules';
@@ -222,9 +222,9 @@ function SessionPart() {
       <h3 className="text-ui font-semibold text-ink">Sign out</h3>
       <p className="mt-0.5 text-ui text-ink-muted">Nothing is deleted.</p>
       <form action={signOut} className="mt-4">
-        <Button variant="secondary" type="submit">
+        <SubmitButton variant="secondary" pendingLabel="Signing out…">
           Sign out
-        </Button>
+        </SubmitButton>
       </form>
     </section>
   );

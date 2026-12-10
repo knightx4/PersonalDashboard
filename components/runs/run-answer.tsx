@@ -3,6 +3,7 @@
 import { useActionState, useState } from 'react';
 import { AddTrigger } from '@/components/ui/add-trigger';
 import { Button } from '@/components/ui/button';
+import { SubmitButton } from '@/components/ui/submit-button';
 import { FieldError, Input } from '@/components/ui/field';
 import { StatusGlyph } from '@/components/ui/status-glyph';
 
@@ -64,17 +65,17 @@ export function RunAnswer({
           <ul className="flex flex-wrap gap-1.5" aria-label="Answer with one of its choices">
             {choices.map((option) => (
               <li key={option} className="min-w-0 max-w-full">
-                <Button
-                  type="submit"
+                <SubmitButton
                   name="answer"
                   value={option}
                   size="sm"
                   variant="secondary"
                   disabled={pending}
+                  pendingLabel="Sending…"
                   className="h-auto min-h-7 max-w-full py-1 text-left break-words whitespace-normal"
                 >
                   {option}
-                </Button>
+                </SubmitButton>
               </li>
             ))}
           </ul>
@@ -94,7 +95,7 @@ export function RunAnswer({
             aria-label={placeholder}
             className="h-11 min-w-0 flex-1 sm:h-(--control-h)" /* ui-ok: 44px press target on a phone */
           />
-          <Button type="submit" size="sm" pending={pending}>
+          <Button type="submit" size="sm" pending={pending} pendingLabel="Sending…">
             Answer
           </Button>
         </form>

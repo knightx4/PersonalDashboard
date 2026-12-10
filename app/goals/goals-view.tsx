@@ -842,7 +842,7 @@ function SettleProposedGoal({
       </span>
       <form action={approve}>
         <input type="hidden" name="goalId" value={goalId} />
-        <Button type="submit" size="sm" variant="secondary" pending={approving}>
+        <Button type="submit" size="sm" variant="secondary" pending={approving} pendingLabel="Approving…">
           Approve
         </Button>
       </form>
@@ -924,7 +924,7 @@ export function ApproveArea({ areaId, count }: { areaId: string; count: number }
           <DashCredit />
           Proposed by Dash
         </h3>
-        <Button type="submit" size="sm" variant="secondary" pending={approving}>
+        <Button type="submit" size="sm" variant="secondary" pending={approving} pendingLabel="Approving…">
           Approve all {count}
         </Button>
       </div>

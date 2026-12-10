@@ -1,6 +1,6 @@
 import { AlertTriangle, BadgeCheck } from 'lucide-react';
 import { ClipPlayer } from '@/components/learn/clip-player';
-import { Button } from '@/components/ui/button';
+import { SubmitButton } from '@/components/ui/submit-button';
 import { CardSection } from '@/components/ui/card';
 import {
   commitmentLabel,
@@ -95,9 +95,9 @@ function Material({ row, conceptId }: { row: ClaimMaterial; conceptId: string })
         <form action={queueMaterial}>
           <input type="hidden" name="conceptId" value={conceptId} />
           <input type="hidden" name="segmentId" value={row.segmentId} />
-          <Button type="submit" variant="secondary" size="sm">
+          <SubmitButton variant="secondary" size="sm" pendingLabel="Queuing…">
             Queue this
-          </Button>
+          </SubmitButton>
         </form>
         <Confidence row={row} />
       </div>
