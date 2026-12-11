@@ -1,5 +1,6 @@
 import Link from '@/components/ui/link';
-import { BookOpen, CornerDownRight } from 'lucide-react';
+import { BookOpen, CornerDownRight, Library } from 'lucide-react';
+import { buttonVariants } from '@/components/ui/button';
 import { ListPage } from '@/components/patterns/list-detail';
 import { PageHeader } from '@/components/shell/page-header';
 import { SearchEmpty } from '@/components/shell/search-empty';
@@ -70,6 +71,11 @@ export function ListsView({ rows, search }: { rows: NestedTrack[]; search: strin
       title="Reading lists"
       actions={
         <>
+          {/* Wikipedia's ten thousand vital articles, a list kept apart from these (learn 0199). */}
+          <Link href="/learn/vital" className={buttonVariants({ variant: 'ghost' })}>
+            <Library className="size-4" strokeWidth={1.75} aria-hidden />
+            Vital articles
+          </Link>
           <AimButton aim={{ kind: 'learn-reading' }} label="Save a reading" variant="secondary" />
           <AimButton aim={{ kind: 'learn-topic' }} label="Start a topic" />
         </>

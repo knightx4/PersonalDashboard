@@ -401,6 +401,9 @@ export const learnActions: ModuleActions = {
     findMore: none('spends', 'Starts a routine to find more to read; it runs only when the person asks, so a week away costs nothing.'),
     startPreparing: none('spends', 'Starts the routine again on a source that stopped or has been waiting; the person decides whether to spend the run.'),
   },
+  'app/learn/vital/actions.ts': {
+    markVitalRead: none('own', "Ticking a vital article, or a heading of them, records the person's own reading."),
+  },
   'app/learn/courses/actions.ts': {
     buildCatalogueCourse: none(
       'spends',

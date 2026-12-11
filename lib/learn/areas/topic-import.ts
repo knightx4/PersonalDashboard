@@ -97,13 +97,13 @@ export type TopicImportSummary = {
   stopped: string | null;
 };
 
-class OutOfTime extends Error {}
+export class OutOfTime extends Error {}
 
 /**
  * A polite GET: spaced from the last one, and retried after a 429 or a
  * maxlag refusal while the deadline allows.
  */
-function politeGetter(ports: ImportPorts, deadline: number) {
+export function politeGetter(ports: ImportPorts, deadline: number) {
   let last = 0;
   return async (url: string): Promise<string> => {
     for (let attempt = 0; ; attempt += 1) {
@@ -125,7 +125,7 @@ function politeGetter(ports: ImportPorts, deadline: number) {
   };
 }
 
-type Getter = (url: string) => Promise<string>;
+export type Getter = (url: string) => Promise<string>;
 
 /** Every article on the Level 4 list, each once, with where it was filed. */
 export async function fetchLevel4(get: Getter): Promise<{ title: string; section: string }[]> {
