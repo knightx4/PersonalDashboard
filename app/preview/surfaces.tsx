@@ -4,6 +4,12 @@ import { NowSurface } from './now-surfaces';
 import { BurnUpSurface } from './burn-up-surfaces';
 import { CellAnswerPreview, PlacementPreview, PracticeRunPreview } from './cell-answer-surface';
 import { LearnGoSurface } from './learn-go-surfaces';
+import {
+  VitalOverviewEmptySurface,
+  VitalOverviewSurface,
+  VitalSectionSearchedSurface,
+  VitalSectionSurface,
+} from './vital-surfaces';
 import { FigureQuestionPreview } from './figure-question-surface';
 import {
   GoalMetricsEmptySurface,
@@ -13836,6 +13842,36 @@ export const SURFACES: readonly Surface[] = [
     module: 'learn',
     width: 'page',
     render: () => <LearnListsSurface />,
+  },
+  {
+    /* Wikipedia's Level 4 vital articles (learn 0199): the sections and how far through each. */
+    id: 'learn-vital',
+    label: 'Vital articles · Sections, some read',
+    module: 'learn',
+    width: 'page',
+    render: () => <VitalOverviewSurface />,
+  },
+  {
+    /* Before the list has been read from Wikipedia for the first time. */
+    id: 'learn-vital-empty',
+    label: 'Vital articles · List not read yet',
+    module: 'learn',
+    width: 'page',
+    render: () => <VitalOverviewEmptySurface />,
+  },
+  {
+    id: 'learn-vital-section',
+    label: 'Vital articles · One section part way through',
+    module: 'learn',
+    width: 'page',
+    render: () => <VitalSectionSurface />,
+  },
+  {
+    id: 'learn-vital-section-searched',
+    label: 'Vital articles · A section searched by heading',
+    module: 'learn',
+    width: 'page',
+    render: () => <VitalSectionSearchedSurface />,
   },
   {
     id: 'learn-opening',
