@@ -101,7 +101,7 @@ export const learnSources: ModuleSources = {
       title: 'title',
       href: () => '/learn/vital',
       section: READING_LISTS,
-      note: 'One row per article marked read on /learn/vital (learn 0199); the article is a row of the shared Level 4 list in area_check_articles.',
+      note: 'One row per article marked read on /learn/vital (learn 0199); the article is a row of area_check_articles, placed on the shared Level 4 list by learn.vital_list (learn 0201).',
     },
     {
       table: 'learn.learning_log',
@@ -374,6 +374,7 @@ export const learnSources: ModuleSources = {
     },
     { table: 'learn.topic_structure_pulls', reason: 'Bookkeeping for the daily pull of structure documents: which lit topics have had one, and the day.' },
     { table: 'learn.area_domains', reason: 'Reference data for placing subjects.' },
+    { table: 'learn.vital_list', reason: "Wikipedia's Level 4 vital articles list, shared reference data, not theirs; what they read of it is learn.vital_reads." },
     { table: 'learn.area_fields', reason: 'Reference data for placing subjects; its embedding column is bookkeeping for the Idea Space map.' },
     { table: 'learn.catalogue_course_items', reason: 'The shared course catalogue, not theirs.' },
     { table: 'learn.catalogue_figures', reason: 'Images found on the pages of a pulled course, in the shared catalogue, not theirs.' },

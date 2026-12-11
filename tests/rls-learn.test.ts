@@ -202,6 +202,7 @@ describe('RLS coverage', () => {
       'video_clip_subjects',
       'video_clips',
       'video_transcripts',
+      'vital_list',
       'vital_reads',
       'watch_list',
       'work_passages',
@@ -3012,10 +3013,11 @@ describe('vital articles marked read', () => {
 
   beforeAll(async () => {
     const [row] = await admin<{ id: string }[]>`
-      insert into area_check_articles (title, section, level, vital_section, vital_order)
-      values ('Vital test article', 'People > Writers', 4, 'People > Writers', 1)
+      insert into area_check_articles (title, section, level)
+      values ('Vital test article', 'People > Writers', 4)
       returning id`;
     article = row.id;
+    await admin`insert into vital_list (article_id, section, ord) values (${article}, 'People > Writers', 1)`;
     await asUser(userA, (tx) => tx`insert into vital_reads (user_id, article_id) values (${userA}, ${article})`);
   });
 
@@ -3045,6 +3047,14 @@ describe('vital articles marked read', () => {
     const theirs = await asUser(userB, (tx) => tx`select section, read from vital_progress() where section = 'People'`);
     expect(mine).toEqual([{ section: 'People', read: 1 }]);
     expect(theirs).toEqual([{ section: 'People', read: 0 }]);
+  });
+
+  it('lets a signed-in user read the list but not write it', async () => {
+    const list = await asUser(userA, (tx) => tx`select section from vital_list where article_id = ${article}`);
+    expect(list).toEqual([{ section: 'People > Writers' }]);
+    await expect(
+      asUser(userA, (tx) => tx`insert into vital_list (article_id, section) values (${article}, 'Nowhere')`),
+    ).rejects.toThrow();
   });
 
   it('keeps the list writer from a signed-in user', async () => {
