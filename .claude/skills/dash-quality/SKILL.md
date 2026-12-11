@@ -216,9 +216,12 @@ when you see a cause of failure that one fix will not remove.
    (20 seconds), retries once on a dropped connection or a 5xx
    (`isTransientDbError`), and each error tells the model what to try
    instead. The Vercel log says `ask tool <name> failed: timed out` or
-   `failed once, retrying`; count those before raising the limit. Left: the
-   lookups that catch their own errors and answer `ok: false` (search_mail,
-   read_job_board, find_places) still word their own failures.
+   `failed once, retrying`; count those before raising the limit. Done 11
+   December: the lookups that catch their own errors keep the cause where
+   the skill looks for it. read_job_board and find_places log `ask tool
+   <name> failed: <why>` (the board fetch's error, Google's answer), which
+   the model is not shown; search_mail already passes a failed mailbox's
+   error in its note.
 3. **Whole answers, not a page.** Questions about all of something ("roles at
    X", "how much on Y") must reach a filtered query or a count, not the first
    50 rows of a list. Find where the tools return a page and the prompt lets

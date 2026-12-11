@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { toolResultText, type AskContext, type AskDb } from './db';
 import { JOB_BOARD_LIMIT, type JobBoardResult } from './job-board';
 import { executeAskTool, IN_APP_ONLY_TOOLS } from './tools';
@@ -61,6 +61,21 @@ describe('read_job_board', () => {
     expect(none).toEqual({ ok: false, error: expect.stringContaining('No job board was found') });
     const down = await executeAskTool('read_job_board', { url: 'https://x.example.com' }, context({ ok: false, reason: 'unreachable' }).ctx);
     expect(down).toEqual({ ok: false, error: expect.stringContaining('could not be read') });
+  });
+
+  it('logs why a board could not be read, which the model is not told', async () => {
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      const read: JobBoardResult = { ok: false, reason: 'unreachable', detail: 'reading the ashby board acme: 503' };
+      const down = await executeAskTool('read_job_board', { url: 'https://acme.example.com' }, context(read).ctx);
+      expect(down).toEqual({ ok: false, error: expect.not.stringContaining('503') });
+      expect(log).toHaveBeenCalledWith('ask tool read_job_board failed: https://acme.example.com: reading the ashby board acme: 503');
+      log.mockClear();
+      await executeAskTool('read_job_board', { url: 'https://x.example.com' }, context({ ok: false, reason: 'not_found' }).ctx);
+      expect(log).not.toHaveBeenCalled();
+    } finally {
+      log.mockRestore();
+    }
   });
 
   it('needs a url, the Jobs workspace, and a context that can read boards', async () => {
