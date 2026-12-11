@@ -202,6 +202,7 @@ describe('RLS coverage', () => {
       'video_clip_subjects',
       'video_clips',
       'video_transcripts',
+      'vital_reads',
       'watch_list',
       'work_passages',
     ]);
@@ -3001,5 +3002,47 @@ describe('vault notes as evidence for ideas (plan #2006.3)', () => {
           tx`select * from learn.vault_note_matches(${userA}::uuid, array[${ideaId}]::uuid[], 0.6, 5)`,
       ),
     ).rejects.toThrow();
+  });
+});
+
+describe('vital articles marked read', () => {
+  // 0199_vital_articles.sql: the Level 4 list is shared, the marks are each
+  // person's own, and 0200 copies the article's title onto a mark.
+  let article = '';
+
+  beforeAll(async () => {
+    const [row] = await admin<{ id: string }[]>`
+      insert into area_check_articles (title, section, level, vital_section, vital_order)
+      values ('Vital test article', 'People > Writers', 4, 'People > Writers', 1)
+      returning id`;
+    article = row.id;
+    await asUser(userA, (tx) => tx`insert into vital_reads (user_id, article_id) values (${userA}, ${article})`);
+  });
+
+  it('shows the owner their marks, with the title, and another user none', async () => {
+    const own = await asUser(userA, (tx) => tx`select article_id, title from vital_reads`);
+    const other = await asUser(userB, (tx) => tx`select article_id from vital_reads`);
+    expect(own).toEqual([{ article_id: article, title: 'Vital test article' }]);
+    expect(other).toHaveLength(0);
+  });
+
+  it("does not let a user mark or unmark another account's article", async () => {
+    await expect(
+      asUser(userB, (tx) => tx`insert into vital_reads (user_id, article_id) values (${userA}, ${article})`),
+    ).rejects.toThrow();
+    await asUser(userB, (tx) => tx`delete from vital_reads`);
+    const rows = await admin`select 1 from vital_reads where user_id = ${userA}`;
+    expect(rows).toHaveLength(1);
+  });
+
+  it('counts read per section for the caller alone', async () => {
+    const mine = await asUser(userA, (tx) => tx`select section, read from vital_progress() where section = 'People'`);
+    const theirs = await asUser(userB, (tx) => tx`select section, read from vital_progress() where section = 'People'`);
+    expect(mine).toEqual([{ section: 'People', read: 1 }]);
+    expect(theirs).toEqual([{ section: 'People', read: 0 }]);
+  });
+
+  it('keeps the list writer from a signed-in user', async () => {
+    await expect(asUser(userA, (tx) => tx`select * from set_vital_list('[]'::jsonb)`)).rejects.toThrow();
   });
 });
