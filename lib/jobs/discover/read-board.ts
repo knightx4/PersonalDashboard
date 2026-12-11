@@ -14,10 +14,14 @@ export async function readJobBoard(url: string): Promise<JobBoardResult> {
   let found: Awaited<ReturnType<typeof findBoard>>;
   try {
     found = await findBoard({ website: null, postingUrl: url }, LIVE_IO);
-  } catch {
-    return { ok: false, reason: 'unreachable' };
+  } catch (error) {
+    return { ok: false, reason: 'unreachable', detail: `finding the board: ${errorText(error)}` };
   }
-  if (!found.board) return { ok: false, reason: found.pages > 0 ? 'not_found' : 'unreachable' };
+  if (!found.board) {
+    return found.pages > 0
+      ? { ok: false, reason: 'not_found' }
+      : { ok: false, reason: 'unreachable', detail: 'no page of the site could be fetched' };
+  }
   try {
     const postings = await fetchBoard(found.board.vendor, found.board.token);
     return {
@@ -30,7 +34,15 @@ export async function readJobBoard(url: string): Promise<JobBoardResult> {
         url: posting.url,
       })),
     };
-  } catch {
-    return { ok: false, reason: 'unreachable' };
+  } catch (error) {
+    return {
+      ok: false,
+      reason: 'unreachable',
+      detail: `reading the ${found.board.vendor} board ${found.board.token}: ${errorText(error)}`,
+    };
   }
+}
+
+function errorText(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }

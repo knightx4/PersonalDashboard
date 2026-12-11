@@ -58,9 +58,24 @@ describe('fetchLevel4', () => {
     await expect(fetchLevel4(get)).rejects.toThrow(/Arts parsed to 10/);
   });
 
-  it('refuses an index that does not name eleven sections', async () => {
+  it('takes a twelfth section, and skips a page of the index that holds no articles', async () => {
+    const twelve = [...SECTIONS, 'Health'];
+    const pages: Record<string, string> = {
+      'Wikipedia:Vital articles/Level 4':
+        twelve.map((name) => `| [[Wikipedia:Vital articles/Level 4/${name}|${name}]] || 800`).join('\n') +
+        '\n[[Wikipedia:Vital articles/Level 4/Removed|Removed]]',
+    };
+    for (const name of twelve) pages[`Wikipedia:Vital articles/Level 4/${name}`] = sectionPage(name, 800);
+    const { get, asked } = getter(pages);
+    const articles = await fetchLevel4(get);
+    expect(articles).toHaveLength(12 * 800);
+    expect(articles).toContainEqual({ title: 'Health topic 0', section: 'Health > General' });
+    expect(asked.some((url) => url.includes('Removed'))).toBe(false);
+  });
+
+  it('refuses an index that names far fewer sections than the list has', async () => {
     const { get } = getter({ 'Wikipedia:Vital articles/Level 4': '[[Wikipedia:Vital articles/Level 4/People|People]]' });
-    await expect(fetchLevel4(get)).rejects.toThrow(/named 1 sections/);
+    await expect(fetchLevel4(get)).rejects.toThrow(/named 1 sections \(People\)/);
   });
 });
 

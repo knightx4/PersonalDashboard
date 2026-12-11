@@ -934,6 +934,10 @@ export const SURFACE_ROUTES: Readonly<Record<string, readonly string[]>> = {
   'learn-concept-all-consumed': ['/learn/c/[id]'],
   // /learn/save opened empty is the save box this surface draws above the lists.
   'learn-lists': ['/learn/lists', '/learn/save'],
+  'learn-vital': ['/learn/vital'],
+  'learn-vital-empty': ['/learn/vital'],
+  'learn-vital-section': ['/learn/vital/[section]'],
+  'learn-vital-section-searched': ['/learn/vital/[section]'],
   'learn-opening': ['/learn/opening/[id]'],
   'learn-quiz': ['/learn/quiz/[id]'],
   'learn-quiz-take': ['/learn/quiz/[id]/take'],

@@ -85,7 +85,7 @@ afterAll(async () => {
 
 describe('learn.level3_evidence_counts', () => {
   it('counts a Got it and a right answer as 2 claimed and 1 tested', async () => {
-    const [list] = await admin<{ n: string }[]>`select count(*) as n from area_check_articles`;
+    const [list] = await admin<{ n: string }[]>`select count(*) as n from area_check_articles where level = 3`;
     expect(await countsFor(userA)).toEqual({ claimed: 2, tested: 1, total: Number(list.n) });
   });
 

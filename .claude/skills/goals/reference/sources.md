@@ -366,6 +366,15 @@ Things they read or mean to read, with why and their note.
 - Name a row by `title`; link it by `id`
 - Opens at `/learn/r/<id>`
 
+### `learn.vital_reads` (Learn)
+
+The Wikipedia vital articles they have marked read, for general knowledge.
+
+- Search: `title`
+- Name a row by `title`; link it by `id`
+- Opens at `/learn/vital`
+- One row per article marked read on /learn/vital (learn 0199); the article is a row of area_check_articles, placed on the shared Level 4 list by learn.vital_list (learn 0201).
+
 ### `learn.learning_log` (Learn)
 
 What a conversation with Claude covered: the topic, a summary and the ideas it named.

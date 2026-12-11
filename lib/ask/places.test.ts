@@ -1,5 +1,5 @@
 import type Anthropic from '@anthropic-ai/sdk';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { answerQuestion } from '@/lib/dash/ask';
 import { ASK_DASH_TOOLS } from '@/lib/dash/registry';
 import type { PlacesLookupInput, PlacesLookupResult } from '@/lib/you/places-lookup';
@@ -106,7 +106,13 @@ describe('find_places', () => {
     const key: PlacesLookupResult = { status: 'refused', reason: 'not_set_up', message: "Dash can't look places up yet." };
     expect(await executeAskTool(FIND_PLACES_TOOL, { query: 'thai' }, context(key).ctx)).toEqual({ ok: false, error: key.message });
     const down: PlacesLookupResult = { status: 'failed', message: "Dash couldn't reach Google Places just now.", detail: '503' };
-    expect(await executeAskTool(FIND_PLACES_TOOL, { query: 'thai' }, context(down).ctx)).toEqual({ ok: false, error: down.message });
+    const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      expect(await executeAskTool(FIND_PLACES_TOOL, { query: 'thai' }, context(down).ctx)).toEqual({ ok: false, error: down.message });
+      expect(log).toHaveBeenCalledWith('ask tool find_places failed: 503');
+    } finally {
+      log.mockRestore();
+    }
   });
 
   it('needs a query and a context that can look places up, and stays in the app', async () => {
