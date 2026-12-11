@@ -3019,6 +3019,11 @@ describe('vital articles marked read', () => {
     await asUser(userA, (tx) => tx`insert into vital_reads (user_id, article_id) values (${userA}, ${article})`);
   });
 
+  // The list survives truncateAll, and other files count it.
+  afterAll(async () => {
+    await admin`delete from area_check_articles where id = ${article}`;
+  });
+
   it('shows the owner their marks, with the title, and another user none', async () => {
     const own = await asUser(userA, (tx) => tx`select article_id, title from vital_reads`);
     const other = await asUser(userB, (tx) => tx`select article_id from vital_reads`);
