@@ -58,6 +58,7 @@ import {
 } from '@/lib/goals/comments';
 import { loadThreads, writeComment } from '@/lib/goals/comments-store';
 import { acknowledgeThreadTurn } from '@/lib/thread/store';
+import type { TalkToolCall } from '@/lib/talk/talk';
 import type { GoalsSupabaseClient } from '@/lib/goals/db/schema-name';
 import { commentMode, hasClaudeWork, jobFor, locateStep } from '@/lib/goals/handover';
 import { sendGoalStep } from '@/lib/goals/handover-store';
@@ -176,12 +177,13 @@ work a step asks for is never on that list.`;
 
 export type GoalAskOutcome = { ok: true; message: string } | { ok: false; error: string };
 
-async function say(input: GoalAskInput, body: string): Promise<void> {
+async function say(input: GoalAskInput, body: string, toolCalls?: readonly TalkToolCall[]): Promise<void> {
   await writeComment(input.claude, {
     userId: input.userId,
     itemId: input.itemId,
     author: 'claude',
     body,
+    toolCalls,
   });
 }
 
@@ -367,7 +369,7 @@ async function produceReply(input: GoalAskInput): Promise<GoalAskOutcome> {
   }
   if (reply.acknowledged) return { ok: true, message: SEEN_MESSAGE };
 
-  await say(input, reply.body);
+  await say(input, reply.body, reply.toolCalls);
   return {
     ok: true,
     message:

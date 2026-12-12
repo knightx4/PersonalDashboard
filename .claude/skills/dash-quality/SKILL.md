@@ -350,11 +350,12 @@ when you see a cause of failure that one fix will not remove.
 7. **Thread replies are graded like Ask, with two gaps.** Since 22 October
    a reply to an `@dash` comment keeps its lookups on its turn
    (`addThreadTurn` in `lib/thread/store.ts`), so the health sees it fail or
-   run out of lookups. Still open: Goals comments are written through
-   `writeComment` (`lib/goals/ask.ts`) and keep no lookups; and a thread
-   reply has no thumbs, so the person can only say it was bad by replying,
-   which the pushback check reads. Give thread replies the same thumbs Ask
-   answers have.
+   run out of lookups. Done 12 December: a reply on a goal or step
+   (`lib/goals/ask.ts`) passes its lookups through `writeComment` too; the
+   16 goal replies before then kept none. Still open: a thread reply has no
+   thumbs, so the person can only say it was bad by replying, which the
+   pushback check reads. Give thread replies the same thumbs Ask answers
+   have.
 8. **Keep it cheap.** The person does not want to pay for testing. Hold the
    monthly run under $1.50 (`cost_micros`), and the month's checks, by hand
    and monthly, under about $3 together (`core.model_spend`, operation

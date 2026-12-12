@@ -2,6 +2,7 @@ import 'server-only';
 
 import type { CommentAuthor, DevComment } from '@/lib/comments/load';
 import type { GoalsSupabaseClient } from '@/lib/goals/db/schema-name';
+import type { TalkToolCall } from '@/lib/talk/talk';
 import { addThreadTurn, loadThreads as loadRowThreads, removeThreadTurn, rowRef } from '@/lib/thread/store';
 
 /**
@@ -33,16 +34,27 @@ export async function loadThreads(
   );
 }
 
-/** Write one comment; the new turn's id. */
+/**
+ * Write one comment; the new turn's id. A reply of Dash's passes its lookups,
+ * which are kept on the turn so the daily Dash check grades goal replies as it
+ * grades every other thread's (lib/dash/quality/health.ts).
+ */
 export async function writeComment(
   client: GoalsSupabaseClient,
-  input: { userId: string; itemId: string; author: CommentAuthor; body: string },
+  input: {
+    userId: string;
+    itemId: string;
+    author: CommentAuthor;
+    body: string;
+    toolCalls?: readonly TalkToolCall[];
+  },
 ): Promise<string> {
   return addThreadTurn(client, {
     userId: input.userId,
     ref: rowRef(GOAL_ITEMS_TABLE, input.itemId),
     author: input.author,
     body: input.body,
+    toolCalls: input.toolCalls,
   });
 }
 

@@ -245,3 +245,14 @@ describe('the goal thread on the shared loop', () => {
     expect(said()).toEqual(['Start with the servicer.']);
   });
 });
+
+describe('a reply on a goal', () => {
+  it('keeps its lookups on the turn, so the daily Dash check grades it', async () => {
+    script(toolCall('l1', 'search', { query: 'loan servicer' }), answerCall('Nothing on file names the servicer yet.'));
+    const outcome = await askDashOnGoal(input({ question: 'who is the servicer?' }));
+    expect(outcome.ok).toBe(true);
+    const kept = mocks.writeComment.mock.calls.at(-1)?.[1] as { body: string; toolCalls?: { name: string }[] };
+    expect(kept.body).toBe('Nothing on file names the servicer yet.');
+    expect(kept.toolCalls?.map((call) => call.name)).toContain('search');
+  });
+});
