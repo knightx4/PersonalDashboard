@@ -211,6 +211,13 @@ when you see a cause of failure that one fix will not remove.
    in `lib/dash/quality/health.ts`); before then it read only Ask, so the
    zeros from 10 to 22 November mean Ask went unused, not a smaller prompt.
    Thread replies on 19 November averaged 93,109 tokens (max 103,083).
+   Measured on 14 December: the full Ask voice sends about 58,000 tokens of
+   tool definitions (`ASK_DASH_TOOLS`, 167 tools), of which the write tools
+   are about 38,000 and `list_rows` alone about 3,700. `scopedVoice`
+   (`lib/dash/ask.ts`) filters only lookups by workspace, so a question kept
+   to one workspace still carries every write tool. Offering a question's
+   writes by its workspace is the next lever; proving it needs a paid run over
+   the cases, since it could stop a cross-workspace change the person expects.
 2. ~~**No lookup may hang or fail opaquely.**~~ Done 14 November:
    `executeAskTool` (`lib/ask/tools.ts`) stops a lookup at `LOOKUP_TIME_MS`
    (20 seconds), retries once on a dropped connection or a 5xx
@@ -269,9 +276,12 @@ when you see a cause of failure that one fix will not remove.
      `propose_delete` were reworded. `lib/connector/mcp.test.ts` fails when
      a connector tool's description or input schema names a Dash tool the
      connector does not offer (names with an underscore only).
-   - The connector cannot add, rename or close a plain todo, move a role to
-     another stage, or delete anything (`CONNECTOR_WRITE_TOOLS` in
-     `lib/connector/writes.ts` against the Ask registry).
+   - ~~The connector cannot add, rename or close a plain todo, or move a role
+     to another stage.~~ Done: `add_todo`, `change_todo`, `close_todo` and
+     `move_roles` are all in `CONNECTOR_WRITE_TOOLS` (`lib/connector/writes.ts`),
+     so a connected app can make those changes. Deletes stay withheld on
+     purpose: a delete is left for the person (CLAUDE.md), and the connector
+     offers none.
    - ~~A failed log insert after a write turned a made change into an
      error.~~ Done 13 November: `runConnectorWriteTool` answers with the
      change and logs `connector write <tool> was not logged` to Vercel.
