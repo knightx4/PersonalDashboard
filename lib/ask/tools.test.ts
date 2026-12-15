@@ -1856,10 +1856,13 @@ describe('query_rows (plan #2109.4)', () => {
     ]) {
       expect(await run(input)).toEqual({ ok: false, error: expect.stringContaining('has no column') });
     }
-    expect(await run({ where: [{ column: 'status', op: 'contains', value: 'app' }] })).toEqual({
-      ok: false,
-      error: expect.stringContaining('contains works on text'),
-    });
+    // contains on a non-text column names the columns it does work on, so a
+    // content search retries on the right one (connector calls 0693ca3a,
+    // 5f62fa97: learn.courses searched for "1099" in jsonb digest and steps).
+    const refused = await run({ where: [{ column: 'status', op: 'contains', value: 'app' }] });
+    expect(refused.ok).toBe(false);
+    expect(!refused.ok && refused.error).toContain('contains works on text');
+    expect(!refused.ok && refused.error).toContain('Here contains works on next_action, cover_letter');
     expect(await run({ where: [{ column: 'status', op: 'equals' }] })).toEqual({ ok: false, error: expect.stringContaining('needs a value') });
     expect(await run({ where: [{ column: 'status', op: 'like', value: 'x' }] })).toEqual({ ok: false, error: expect.stringContaining('needs op') });
   });

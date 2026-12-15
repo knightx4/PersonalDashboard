@@ -402,7 +402,17 @@ export function parseConditions(raw: unknown, table: string, columns: Map<string
       throw new AskInputError(`Condition ${i + 1} (${op}) needs a value. For a column with nothing in it, use empty.`);
     }
     if (op === 'contains' && typeKind(column.type) === 'other') {
-      throw new AskInputError(`contains works on text and list columns; ${column.column} is ${column.type}. Use equals or one_of.`);
+      // Name the columns contains does work on, so a content search retries on
+      // the right one. "Use equals or one_of" cannot serve a substring search:
+      // a connected app searched learn.courses for "1099" in digest and steps
+      // (both jsonb) on 14 December (connector calls 0693ca3a, 5f62fa97), where
+      // title, about and goal hold the text. jsonb holds built content this
+      // query cannot search by substring.
+      const open = [...columns.values()].filter((c) => typeKind(c.type) !== 'other').map((c) => c.column);
+      const where = open.length ? ` Here contains works on ${open.join(', ')}.` : '';
+      throw new AskInputError(
+        `contains works on text and list columns; ${column.column} is ${column.type}.${where} For an exact match use equals or one_of.`,
+      );
     }
     return { ...base, value: idValue(column, `Condition ${i + 1} (${op})`, enumValue(table, column, `Condition ${i + 1} (${op})`, c.value)) };
   });
