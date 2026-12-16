@@ -21,7 +21,9 @@ were told; read it for the rules.
 1. **Recompute everything, independently.** Write a small script (Python
    with fractions or numpy, or by hand for tiny cases) that redoes every
    calculation in every `text` block, every `check` question and answer,
-   and every number drawn in a `figure` (read the svg's labels and
+   every `drill` (each number part's answer, and that every option, item
+   and row is marked the only defensible way; `drills.md`), and every
+   number drawn in a `figure` (read the svg's labels and
    coordinates: a point labelled (3, 1) must sit where the figure's scale
    puts it; a marked right angle must be one; a bar labelled 0.5 must be
    half as long as one labelled 1). Render each drawing and look at it

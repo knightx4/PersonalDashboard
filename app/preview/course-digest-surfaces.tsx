@@ -7,9 +7,11 @@ import { CoursesView } from '@/app/learn/courses/courses-view';
 import { freshSteps } from '@/lib/learn/courses/build';
 import { COURSE_CATALOGUE } from '@/lib/learn/courses/catalogue';
 import type { Digest, Lecture } from '@/lib/learn/courses/digest';
+import { readDrill } from '@/lib/learn/courses/drill';
 import { afterStep, findStep } from '@/lib/learn/courses/plan';
 import type { Course } from '@/lib/learn/courses/store';
 import fixture from './course-digest-fixture.json';
+import { DRILL_FIXTURE } from '@/lib/learn/courses/drill-fixture';
 
 /**
  * Gallery fixtures for Learn's Courses tab (learn 0194): the list with one
@@ -50,7 +52,7 @@ const READY: Course = {
     skim: 14,
     skip: 1,
   },
-  progress: { clips: [], lessons: [] },
+  progress: { clips: [], lessons: [], drills: {} },
   error: null,
   runUrl: null,
   requestedAt: '2026-11-16T06:00:00Z',
@@ -70,7 +72,7 @@ const BUILDING: Course = {
   catalogueKey: 'karpathy-zero-to-hero',
   status: 'building',
   totals: { videos: 10, runtimeMinutes: 1161 },
-  progress: { clips: [], lessons: [] },
+  progress: { clips: [], lessons: [], drills: {} },
   builtAt: null,
   digest: null,
   lectures: [],
@@ -112,6 +114,7 @@ const UNDER_WAY: Course = {
   progress: {
     clips: [],
     lessons: [...OPENING.steps.map((step) => step.key), RISK.steps[0].key],
+    drills: {},
   },
 };
 
@@ -138,7 +141,44 @@ export function CourseDigestLessonBranchPreview() {
   const last = OPENING.steps[OPENING.steps.length - 1].key;
   const course: Course = {
     ...READY,
-    progress: { clips: [], lessons: OPENING.steps.slice(0, -1).map((step) => step.key) },
+    progress: {
+      clips: [],
+      lessons: OPENING.steps.slice(0, -1).map((step) => step.key),
+      drills: {},
+    },
   };
   return <LessonView {...stepProps(course, last)} />;
+}
+
+// A step with a drill after its commentary, read the way the save reads one.
+const DRILL = readDrill(DRILL_FIXTURE, 'Drill', (value) =>
+  typeof value === 'string' ? value.trim() : '',
+).drill;
+
+export function CourseDigestLessonDrillPreview() {
+  const [first, ...rest] = OPENING.steps;
+  const withDrill: Digest = {
+    ...digest,
+    plan: {
+      ...digest.plan,
+      stages: [
+        {
+          ...OPENING,
+          steps: [
+            { ...first, blocks: [first.blocks.find((block) => block.type === 'text')!, DRILL] },
+            ...rest,
+          ],
+        },
+        ...digest.plan.stages.slice(1),
+      ],
+    },
+  };
+  const course: Course = { ...READY, digest: withDrill };
+  return (
+    <LessonView
+      course={course}
+      placed={findStep(withDrill.plan, first.key)!}
+      next={afterStep(withDrill.plan, first.key)}
+    />
+  );
 }

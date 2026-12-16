@@ -16,11 +16,13 @@ import {
   type Stage,
   type Step,
 } from '@/lib/learn/courses/digest';
+import { drillKey, type Drill } from '@/lib/learn/courses/drill';
 import { shortName, type Placed } from '@/lib/learn/courses/plan';
 import type { Course } from '@/lib/learn/courses/store';
 import { ReaderFigure } from '../../../../read/figure';
 import { CourseMarkdown } from '../../course-markdown';
 import { momentHref } from '../../course-view';
+import { DrillPlay, type DrillText } from './drill-play';
 import { StepFoot, type Onward } from './step-foot';
 
 /**
@@ -110,6 +112,11 @@ export function LessonView({
             maths={maths}
             deferred={index !== firstClip}
             fold={`learn.course.check.${course.id}.${step.key}.${index}`}
+            drill={{
+              courseId: course.id,
+              key: drillKey(step.key, index),
+              last: course.progress.drills[drillKey(step.key, index)] ?? null,
+            }}
           />
         ))}
 
@@ -134,6 +141,7 @@ function BlockView({
   maths,
   deferred,
   fold,
+  drill,
 }: {
   block: Block;
   lectures: ReadonlyMap<string, Lecture>;
@@ -141,6 +149,7 @@ function BlockView({
   maths: boolean;
   deferred: boolean;
   fold: string;
+  drill: { courseId: string; key: string; last: { right: number; of: number; at: string } | null };
 }) {
   if (block.type === 'text') {
     return (
@@ -226,6 +235,32 @@ function BlockView({
     );
   }
 
+  if (block.type === 'drill') {
+    return (
+      <Card padding="dense" className="space-y-3">
+        <div className="space-y-0.5">
+          <p className="text-small text-ink-muted">
+            Drill · {block.parts.length === 1 ? 'one part' : `${block.parts.length} parts`}
+          </p>
+          <h2 className="text-body font-medium text-ink [overflow-wrap:anywhere]">{block.title}</h2>
+        </div>
+        <DrillPlay
+          courseId={drill.courseId}
+          drillKey={drill.key}
+          drill={block}
+          last={drill.last}
+          text={drillText(block, (source, aside) => (
+            <CourseMarkdown
+              maths={maths}
+              markdown={text(source)}
+              className={aside ? 'vault-prose prose-compact prose-aside' : 'vault-prose prose-compact'}
+            />
+          ))}
+        />
+      </Card>
+    );
+  }
+
   return (
     <CardSection title="Try it" fold={fold}>
       <div className="space-y-3">
@@ -244,4 +279,26 @@ function BlockView({
       </div>
     </CardSection>
   );
+}
+
+/** A drill's words drawn on the server, for the part of it that runs in the browser. */
+function drillText(drill: Drill, draw: (source: string, aside?: boolean) => React.ReactNode): DrillText {
+  return {
+    setup: draw(drill.setup),
+    parts: drill.parts.map((part) => {
+      const prompt = draw(part.prompt);
+      if (part.kind === 'choose')
+        return {
+          prompt,
+          options: part.options.map((option) => ({ text: draw(option.text), why: draw(option.why, true) })),
+        };
+      if (part.kind === 'number') return { prompt, working: draw(part.working) };
+      if (part.kind === 'sort')
+        return {
+          prompt,
+          items: part.items.map((item) => ({ text: draw(item.text), why: draw(item.why, true) })),
+        };
+      return { prompt, rows: part.rows.map((row) => (row.why ? draw(row.why, true) : null)) };
+    }),
+  };
 }

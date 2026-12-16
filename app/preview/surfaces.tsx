@@ -403,6 +403,7 @@ import {
   CourseDigestBuildingPreview,
   CourseDigestLecturesPreview,
   CourseDigestLessonBranchPreview,
+  CourseDigestLessonDrillPreview,
   CourseDigestLessonPreview,
   CourseDigestListPreview,
   CourseDigestPlanPreview,
@@ -8279,6 +8280,15 @@ export const SURFACES: readonly Surface[] = [
     module: 'learn',
     width: 'page',
     render: () => <CourseDigestLessonBranchPreview />,
+  },
+  {
+    /* A step with a drill: a sort, a sum, a choice and a schedule to review,
+     * each checked in the page with the reason beside every answer. */
+    id: 'learn-digest-lesson-drill',
+    label: 'Courses · A step with a drill',
+    module: 'learn',
+    width: 'page',
+    render: () => <CourseDigestLessonDrillPreview />,
   },
   {
     /* A Learn-area goal's Learning section: how well you want to know it,

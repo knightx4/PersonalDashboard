@@ -2,6 +2,7 @@
  * How a course build is described to the person while it runs. Kept apart
  * from the store so a client component can import it.
  */
+import type { DrillResult } from './drill';
 
 export type CourseStatus = 'queued' | 'building' | 'ready' | 'failed';
 export type StepState = 'waiting' | 'running' | 'done' | 'failed';
@@ -34,6 +35,8 @@ export type CourseProgress = {
   clips: string[];
   /** Steps of the plan finished, by key (`A.2`). */
   lessons: string[];
+  /** Each drill's last result, by step and block (`A.2#3`, drill.ts drillKey). */
+  drills: Record<string, DrillResult>;
 };
 
 /** The steps a build starts with: all waiting. */

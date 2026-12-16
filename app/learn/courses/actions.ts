@@ -7,7 +7,7 @@ import { createLearnClient } from '@/lib/learn/auth/server';
 import { playlistIdOf } from '@/lib/learn/courses/build';
 import { catalogueCourse } from '@/lib/learn/courses/catalogue';
 import { fireCourseRoutine, requestCourse } from '@/lib/learn/courses/request';
-import { requeueCourse, resumeCourse, setProgress } from '@/lib/learn/courses/store';
+import { requeueCourse, resumeCourse, setDrillResult, setProgress } from '@/lib/learn/courses/store';
 
 /**
  * What the Courses tab can do. Asking for a course queues it for the routine
@@ -102,5 +102,19 @@ export async function markCourseProgress(
   const user = await requireUser();
   const supabase = await createLearnClient();
   await setProgress(supabase, user.id, courseId, kind, key, done);
+  revalidatePath(`/learn/courses/${courseId}`);
+}
+
+/** Keep how a drill went (lib/learn/courses/drill.ts): the last try's right parts out of all. */
+// latency: optimistic
+export async function saveDrillResult(
+  courseId: string,
+  key: string,
+  right: number,
+  of: number,
+): Promise<void> {
+  const user = await requireUser();
+  const supabase = await createLearnClient();
+  await setDrillResult(supabase, user.id, courseId, key, right, of);
   revalidatePath(`/learn/courses/${courseId}`);
 }

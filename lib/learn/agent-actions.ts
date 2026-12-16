@@ -426,6 +426,10 @@ export const learnActions: ModuleActions = {
       'own',
       "Ticking a step of a course's plan done records the person's own study.",
     ),
+    saveDrillResult: none(
+      'own',
+      "A drill's result is the person's own answers, marked as they give them.",
+    ),
   },
   'app/learn/settings/external/actions.ts': {
     startExternalCheck: none(

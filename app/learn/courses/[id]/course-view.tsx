@@ -181,6 +181,7 @@ function PlanTab({
       figure: has(step, 'figure'),
       reading: has(step, 'reading'),
       check: has(step, 'check'),
+      drill: has(step, 'drill'),
       done: done.has(step.key),
     })),
   }));

@@ -1,7 +1,7 @@
 'use client';
 
 import { useRef, useState } from 'react';
-import { BookOpen, Check, CircleHelp, PenLine, Play } from 'lucide-react';
+import { BookOpen, Check, CircleHelp, PenLine, Play, Target } from 'lucide-react';
 import Link from '@/components/ui/link';
 import { buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -28,6 +28,7 @@ export type MapStep = {
   figure: boolean;
   reading: boolean;
   check: boolean;
+  drill: boolean;
   done: boolean;
 };
 
@@ -380,7 +381,7 @@ function StagePanel({
   );
 }
 
-/** How long a step is and what is in it, as marks: a clip to watch, a drawing, a reading, a question. */
+/** How long a step is and what is in it, as marks: a clip to watch, a drawing, a reading, a question, a drill. */
 function StepParts({ step }: { step: MapStep }) {
   const parts = [
     step.clips > 0
@@ -389,6 +390,7 @@ function StepParts({ step }: { step: MapStep }) {
     step.figure ? { Icon: PenLine, label: 'a drawing' } : null,
     step.reading ? { Icon: BookOpen, label: 'a reading' } : null,
     step.check ? { Icon: CircleHelp, label: 'a question' } : null,
+    step.drill ? { Icon: Target, label: 'a drill' } : null,
   ].filter((part) => part !== null);
   return (
     <span className="flex items-center gap-2 pt-0.5 text-small text-ink-muted">

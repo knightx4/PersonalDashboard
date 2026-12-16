@@ -9,7 +9,7 @@
  * each other, each a run of steps taken one after another. A stage names the
  * stages it comes after, so a course can open on shared ground and then
  * branch. A step is made of blocks in reading order: commentary, a clip, a
- * drawing, a piece of a reading, a question to try.
+ * drawing, a piece of a reading, a question to try, a drill to answer.
  *
  * Text fields are markdown. A moment in a lecture is written as a token,
  * `[[L07 21:49]]` or `[[L07 21:49-29:39]]`, never as a URL: the link is built
@@ -17,6 +17,7 @@
  * the course lacks, or a time past its end, fails the check.
  */
 import { svgProblems } from '@/lib/learn/reader/source';
+import { drillWords, readDrill, SECONDS_PER_PART, type Drill } from './drill';
 
 /** A step shorter than this is a note, and belongs inside the step beside it. */
 export const MIN_STEP_MINUTES = 4;
@@ -98,7 +99,9 @@ export type Block =
       licence: string | null;
     }
   /** A case to work or a thing to explain, with a full answer. */
-  | { type: 'check'; question: string; answer: string };
+  | { type: 'check'; question: string; answer: string }
+  /** An exercise answered in the page and marked at once (drill.ts). */
+  | Drill;
 
 export type Step = {
   /** The stage's key and the step's place in it: `B.2`. */
@@ -330,6 +333,8 @@ export function checkDigest(input: unknown, lectures: readonly Lecture[]): Diges
       const blocks: Block[] = [];
       let seconds = 0;
       let read = 0;
+      /** Time spent answering drills: in the step's minutes, never in the watching budget. */
+      let answering = 0;
       list(item.blocks).forEach((block, n) => {
         const here = `${spot}, block ${n + 1}`;
         if (!isObject(block)) return void problems.push(`${here} is not an object.`);
@@ -387,14 +392,20 @@ export function checkDigest(input: unknown, lectures: readonly Lecture[]): Diges
             question: prose(block.question, `${here} question`),
             answer: prose(block.answer, `${here} answer`),
           });
+        } else if (type === 'drill') {
+          const { drill, problems: found } = readDrill(block, here, prose);
+          problems.push(...found);
+          read += words(drillWords(drill));
+          answering += SECONDS_PER_PART * drill.parts.length;
+          blocks.push(drill);
         } else {
-          problems.push(`${here} has no type (text, clip, figure, reading or check).`);
+          problems.push(`${here} has no type (text, clip, figure, reading, check or drill).`);
         }
       });
       if (!blocks.some((block) => block.type === 'text'))
         problems.push(`${spot} has no commentary; every step says in words what it is for.`);
       watchSeconds += seconds;
-      const minutes = Math.max(1, Math.round(seconds / 60 + read / 230));
+      const minutes = Math.max(1, Math.round((seconds + answering) / 60 + read / 230));
       if (minutes < MIN_STEP_MINUTES)
         problems.push(
           `${spot} is ${minutes} min, too short to be a sitting; fold it into the step beside it.`,

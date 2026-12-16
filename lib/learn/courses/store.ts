@@ -78,7 +78,7 @@ function readSummary(row: Row): CourseSummary {
     status: row.status as CourseStatus,
     steps: Array.isArray(row.steps) ? (row.steps as BuildStep[]) : [],
     totals: (row.totals ?? {}) as CourseTotals,
-    progress: { clips: progress.clips ?? [], lessons: progress.lessons ?? [] },
+    progress: readProgress(progress),
     error: (row.error as string | null) ?? null,
     runUrl: (row.run_url as string | null) ?? null,
     requestedAt: row.requested_at as string,
@@ -461,6 +461,49 @@ export async function requeueCourse(
   if (error) throw new Error(`Queuing the course again failed: ${error.message}`);
 }
 
+/** A course's progress as stored, with every part present; a course with no drill answered has an empty map. */
+function readProgress(value: unknown): CourseProgress {
+  const stored = (value ?? {}) as Partial<CourseProgress>;
+  const drills =
+    stored.drills && typeof stored.drills === 'object' && !Array.isArray(stored.drills)
+      ? stored.drills
+      : {};
+  return { clips: stored.clips ?? [], lessons: stored.lessons ?? [], drills };
+}
+
+/**
+ * Keep a drill's result (drill.ts), by step and block. Only the last try is
+ * kept: the page shows how the last try went and offers another.
+ */
+export async function setDrillResult(
+  client: LearnSupabaseClient,
+  userId: string,
+  courseId: string,
+  key: string,
+  right: number,
+  of: number,
+): Promise<CourseProgress> {
+  if (!/^[A-Za-z0-9]{1,4}\.\d{1,3}#\d{1,3}$/.test(key)) throw new Error('That is not a drill.');
+  if (!Number.isInteger(of) || of < 1 || of > 20 || !Number.isInteger(right) || right < 0 || right > of)
+    throw new Error('That result does not add up.');
+  const { data, error } = await client
+    .from('courses')
+    .select('progress')
+    .eq('id', courseId)
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error || !data) throw new Error('That course is not here.');
+  const progress = readProgress((data as Row).progress);
+  progress.drills = { ...progress.drills, [key]: { right, of, at: new Date().toISOString() } };
+  const { error: failed } = await client
+    .from('courses')
+    .update({ progress })
+    .eq('id', courseId)
+    .eq('user_id', userId);
+  if (failed) throw new Error(`Saving that failed: ${failed.message}`);
+  return progress;
+}
+
 /** Tick or untick a step of the plan (`lessons`); `clips` is from the first shape and unused. */
 export async function setProgress(
   client: LearnSupabaseClient,
@@ -477,8 +520,7 @@ export async function setProgress(
     .eq('user_id', userId)
     .maybeSingle();
   if (error || !data) throw new Error('That course is not here.');
-  const stored = ((data as Row).progress ?? {}) as Partial<CourseProgress>;
-  const progress: CourseProgress = { clips: stored.clips ?? [], lessons: stored.lessons ?? [] };
+  const progress = readProgress((data as Row).progress);
   const kept = new Set(progress[kind]);
   if (done) kept.add(key);
   else kept.delete(key);

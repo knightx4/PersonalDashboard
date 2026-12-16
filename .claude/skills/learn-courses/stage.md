@@ -91,6 +91,11 @@ unless the idea needs another:
    the svg; otherwise check the coordinates by hand and say so).
 6. **A question** (check): one that makes the learner use the idea on a new
    small case, with the full worked answer. Never recall of a definition.
+7. **A drill** (drill), where the step teaches something a learner can be
+   marked on: a classification, a calculation, a choice of treatment, a
+   schedule to review. About one step in two in a stage with figures or
+   rules to apply; fewer in a stage of ideas. Follow `drills.md` in this
+   folder.
 
 Where a second source helps, add a short second clip with a sentence on
 what it adds.

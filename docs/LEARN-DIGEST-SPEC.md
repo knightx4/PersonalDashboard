@@ -157,7 +157,8 @@ So a digest has one plan, and it replaces the path, the lessons and the map.
   to take them: `text` (commentary or a worked mechanism), `clip` (played in
   the page), `figure` (a drawing in the page's colours), `reading` (a text
   that belongs here, with the author's paragraphs only where it is openly
-  licensed) and `check` (a question with its full answer).
+  licensed), `check` (a question with its full answer) and `drill` (an
+  exercise answered and marked in the page; see Drills below).
 - What the old lesson carried is still there. The point and the mechanism
   are text blocks, the tension is commentary in the step it bears on, and a
   lower-priority idea is a short text block in the step it belongs to.
@@ -193,6 +194,33 @@ intuitively". What changed:
 
 Where each stage sits is `mapLayout` in `lib/learn/courses/plan.ts`; the map
 is `app/learn/courses/[id]/plan-map.tsx`.
+
+### Drills
+
+The owner asked for the courses to be more engaging without video, and
+turned down a story threaded through the stages as more reading to do. What
+they would use is practice that is "actually something interesting and that
+helps with learning". A drill is that practice:
+
+- A short case and two to four parts, each a decision or a calculation with
+  the trap the step warns about. Four kinds: `choose` (pick the treatment,
+  every option saying why), `number` (one figure, then the working), `sort`
+  (items into two to four bins) and `spot` (a schedule with some lines
+  wrong, to flag).
+- Each part is checked on its own and shows the reason beside every answer.
+  The first check is the one that counts; a sum may be tried again before
+  the working is shown.
+- When every part is checked, the result is kept in `courses.progress`
+  under `drills`, by step and block (`A.2#3`), last try only, and the drill
+  shows it next time. The map marks a step that holds one.
+- A drill is data in the digest, written by the build and held by
+  `checkDigest` to rules that make it answerable: a right option, a real
+  bin, a row per column, something to flag. Answering time counts a minute
+  a part toward the step and nothing toward the watching budget.
+
+The shape, its checks and its marking are `lib/learn/courses/drill.ts`; the
+page is `app/learn/courses/[id]/l/[key]/drill-play.tsx`; how a build writes
+one is `.claude/skills/learn-courses/drills.md`.
 
 The shape and its checks are `Plan`, `Stage`, `Step` and `Block` in
 `lib/learn/courses/digest.ts`; which step comes next and what a finished
