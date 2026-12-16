@@ -207,7 +207,7 @@ export function ListenBar({ segments, title }: { segments: Segment[]; title: str
         </div>
       ) : (
         // Kept in view while it plays, so a topic's button far down the page still shows its player.
-        <Card padding="dense" className="sticky bottom-3 z-10 space-y-2">
+        <Card padding="dense" className="sticky bottom-3 z-over-link space-y-2">
           <p className="text-small text-ink-muted [overflow-wrap:anywhere]" aria-live="polite">
             {paused ? 'Paused' : 'Reading'} · {at + 1} of {segments.length} · {segments[at].label}
           </p>
