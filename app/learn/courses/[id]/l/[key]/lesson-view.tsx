@@ -25,6 +25,8 @@ import type { Course } from '@/lib/learn/courses/store';
 import { ReaderFigure } from '../../../../read/figure';
 import { CourseMarkdown } from '../../course-markdown';
 import { momentHref } from '../../course-view';
+import { conceptSegments } from '@/lib/learn/courses/speech';
+import { ListenBar } from '../../listen-bar';
 import { DrillPlay, type DrillText } from './drill-play';
 import { StepFoot, type Onward } from './step-foot';
 
@@ -108,6 +110,10 @@ export function LessonView({
             {step.minutes} min
           </p>
         </div>
+
+        {unit === 'Concept' && (
+          <ListenBar segments={conceptSegments(step, LAYER_LABEL)} title="Listen to this concept" />
+        )}
 
         {layered(step).map((group) => {
           const views = group.blocks.map((block) => {

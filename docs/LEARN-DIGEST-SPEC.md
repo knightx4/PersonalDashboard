@@ -296,6 +296,24 @@ drawn by the same code, with these differences:
   no step minimum; its header gives topics, concepts and the two reading
   times. Clips are optional extras.
 
+### Listening
+
+The owner wants to learn while cleaning, doing dishes or walking (16
+December 2026), so a concept course can be listened to. "Listen to the
+overview" on the At a glance tab reads every topic's `about` and every gist
+in order, to the end, with no press between them; each topic has its own
+Listen button that starts there. A concept's page reads its gist and its
+word layers, naming each as it starts. Tables and drawings are left out,
+since the worked numbers need a screen.
+
+The device's own voice reads it (the Web Speech API), so nothing is made or
+paid for. The page picks a voice the device marks Premium or Enhanced when
+there is one, and the person can choose another; the voice and the speed
+are kept in the browser. While it plays the page asks the device to keep
+the screen on, because a phone that locks stops a page's speech.
+`lib/learn/courses/speech.ts` turns the markdown into sentences;
+`listen-bar.tsx` plays them.
+
 The owner chose these from a longer list of learning-science ideas (the doc
 "Learn courses: a concept-first plan"). Spaced recall, mixed "which rule
 applies" questions and find-the-error reviews are the next layer, after the

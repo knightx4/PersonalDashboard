@@ -4,6 +4,8 @@ import { gistOf, type Plan } from '@/lib/learn/courses/digest';
 import type { Course } from '@/lib/learn/courses/store';
 import { cn } from '@/lib/cn';
 import { CourseMarkdown } from './course-markdown';
+import { courseSegments, topicStarts } from '@/lib/learn/courses/speech';
+import { ListenBar, ListenFrom } from './listen-bar';
 import { WarmupCheck } from './warmup-check';
 
 /**
@@ -26,6 +28,7 @@ export function GlanceTab({
   maths: boolean;
 }) {
   const done = new Set(course.progress.lessons);
+  const starts = topicStarts(plan);
   const href = (key: string) => `/learn/courses/${course.id}/l/${encodeURIComponent(key)}`;
 
   return (
@@ -37,6 +40,7 @@ export function GlanceTab({
           className="vault-prose prose-compact"
         />
       )}
+      <ListenBar segments={courseSegments(plan)} title="Listen to the overview" />
       <Card padding="none">
         <ol className="divide-y divide-border">
           {plan.stages.map((stage, index) => {
@@ -44,10 +48,13 @@ export function GlanceTab({
             return (
               <li key={stage.key} className="card-pad-x space-y-4 py-4">
                 <div className="space-y-1">
-                  <h2 className="text-body font-medium text-ink [overflow-wrap:anywhere]">
-                    <span className="tabular text-ink-muted">{index + 1}. </span>
-                    {stage.title}
-                  </h2>
+                  <div className="flex items-start justify-between gap-3">
+                    <h2 className="text-body font-medium text-ink [overflow-wrap:anywhere]">
+                      <span className="tabular text-ink-muted">{index + 1}. </span>
+                      {stage.title}
+                    </h2>
+                    <ListenFrom segment={starts[index]} label={stage.title} />
+                  </div>
                   <CourseMarkdown
                     maths={maths}
                     markdown={text(stage.about)}
