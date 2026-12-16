@@ -317,6 +317,7 @@ export const SURFACE_ROUTES: Readonly<Record<string, readonly string[]>> = {
   'learn-digest-lectures': ['/learn/courses/[id]'],
   'learn-digest-lesson': ['/learn/courses/[id]/l/[key]'],
   'learn-digest-lesson-branch': ['/learn/courses/[id]/l/[key]'],
+  'learn-digest-lesson-drill': ['/learn/courses/[id]/l/[key]'],
   'learn-flow-scope': ['/learn/flow'],
   'learn-flow-summary': ['/learn/now', '/learn/flow'],
   'learn-cell-answer': ['/learn/now'],

@@ -4,6 +4,7 @@ import { useState, useTransition } from 'react';
 import { Check, Flag, RotateCcw, X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/field';
+import { segmentClass, segmentedFrame } from '@/components/ui/segmented';
 import { cn } from '@/lib/cn';
 import {
   emptyResponse,
@@ -250,7 +251,7 @@ function Verdict({ good, children }: { good: boolean; children: React.ReactNode 
       role="status"
       className={cn('flex items-center gap-1.5 text-ui font-medium', good ? 'text-positive' : 'text-danger')}
     >
-      <Icon className="size-4 shrink-0" strokeWidth={2} aria-hidden />
+      <Icon className="size-4 shrink-0" strokeWidth={1.75} aria-hidden />
       <span className="tabular">{children}</span>
     </p>
   );
@@ -318,21 +319,21 @@ function ChooseView({
               disabled={locked}
               onClick={() => toggle(index)}
               className={cn(
-                'press w-full rounded-control border px-3 py-2 text-left transition-colors duration-quick',
+                'press w-full rounded-control px-3 py-2 text-left ring-1 ring-inset transition-colors duration-quick',
                 'focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:cursor-default',
-                on ? 'border-accent bg-accent-tint' : 'border-control bg-surface hover:bg-sunken',
-                tone === 'good' && 'border-positive bg-positive-tint',
-                tone === 'bad' && 'border-danger bg-danger-tint',
-                tone === 'missed' && 'border-caution',
+                on ? 'bg-accent-tint ring-accent' : 'bg-surface ring-border-strong hover:bg-sunken',
+                tone === 'good' && 'bg-positive-tint ring-positive',
+                tone === 'bad' && 'bg-danger-tint ring-danger',
+                tone === 'missed' && 'ring-caution',
               )}
             >
               <span className="flex items-start gap-2.5">
                 <span
                   aria-hidden
                   className={cn(
-                    'mt-1 size-3.5 shrink-0 border border-border-strong',
-                    many ? 'rounded-[3px]' : 'rounded-full',
-                    on && 'border-accent bg-accent',
+                    'mt-1 size-3.5 shrink-0 ring-1 ring-inset ring-border-strong',
+                    many ? 'rounded-control' : 'rounded-full',
+                    on && 'bg-accent ring-accent',
                   )}
                 />
                 <span className="min-w-0 flex-1 space-y-1">
@@ -416,14 +417,14 @@ function SortView({
     onChange({ kind: 'sort', placed: placed.map((at, index) => (index === item ? bin : at)) });
   };
   return (
-    <ul className="divide-y divide-border rounded-control border border-border">
+    <ul className="divide-y divide-border border-y border-border">
       {part.items.map((item, index) => {
         const got = placed[index];
         const good = locked && got === item.bin;
         return (
-          <li key={index} className="space-y-2 px-3 py-2.5">
+          <li key={index} className="space-y-2 py-2.5">
             <div className="vault-prose prose-compact text-ink">{text.items?.[index]?.text}</div>
-            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Where it goes">
+            <div className={cn(segmentedFrame, 'flex-wrap')} role="radiogroup" aria-label="Where it goes">
               {part.bins.map((bin, at) => {
                 const on = got === at;
                 const answer = locked && at === item.bin;
@@ -436,15 +437,14 @@ function SortView({
                     disabled={locked}
                     onClick={() => place(index, at)}
                     className={cn(
-                      'press inline-flex min-h-8 items-center gap-1 rounded-pill border px-2.5 text-small font-medium max-sm:min-h-11',
-                      'transition-colors duration-quick focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:cursor-default',
-                      on ? 'border-accent bg-accent-tint text-accent' : 'border-control bg-surface text-ink-muted hover:bg-sunken hover:text-ink',
-                      locked && on && !answer && 'border-danger bg-danger-tint text-danger',
-                      answer && 'border-positive bg-positive-tint text-positive',
+                      segmentClass(on),
+                      'disabled:pointer-events-auto disabled:cursor-default disabled:opacity-100',
+                      locked && on && !answer && 'bg-danger-tint text-danger',
+                      answer && 'bg-positive-tint text-positive',
                     )}
                   >
-                    {answer && <Check className="size-3" strokeWidth={2} aria-hidden />}
-                    {locked && on && !answer && <X className="size-3" strokeWidth={2} aria-hidden />}
+                    {answer && <Check className="size-3" strokeWidth={1.75} aria-hidden />}
+                    {locked && on && !answer && <X className="size-3" strokeWidth={1.75} aria-hidden />}
                     {bin}
                   </button>
                 );
@@ -489,7 +489,7 @@ function SpotView({
   // A column of figures reads right-aligned; a column of words, left.
   const figures = part.columns.map((_, at) => part.rows.every((row) => FIGURE.test(row.cells[at] ?? '')));
   return (
-    <div className="overflow-x-auto rounded-control border border-border">
+    <div className="overflow-x-auto border-y border-border">
       <table className="w-full border-collapse text-ui">
         <thead>
           <tr className="border-b border-border bg-sunken text-left text-small text-ink-muted">
@@ -539,7 +539,7 @@ function SpotView({
                     className={cn(
                       'press inline-flex size-7 items-center justify-center rounded-control max-sm:size-11',
                       'focus-visible:outline-2 focus-visible:-outline-offset-2 disabled:cursor-default',
-                      on ? 'text-caution' : 'text-ink-faint hover:bg-sunken hover:text-ink',
+                      on ? 'text-caution' : 'text-ink-muted hover:bg-sunken hover:text-ink',
                     )}
                   >
                     <Flag className="size-3.5" strokeWidth={1.75} fill={on ? 'currentColor' : 'none'} aria-hidden />
