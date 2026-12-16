@@ -7,7 +7,12 @@ import { createLearnClient } from '@/lib/learn/auth/server';
 import { playlistIdOf } from '@/lib/learn/courses/build';
 import { catalogueCourse } from '@/lib/learn/courses/catalogue';
 import { fireCourseRoutine, requestCourse } from '@/lib/learn/courses/request';
-import { requeueCourse, resumeCourse, setDrillResult, setProgress } from '@/lib/learn/courses/store';
+import {
+  requeueCourse,
+  resumeCourse,
+  setDrillResult,
+  setProgress,
+} from '@/lib/learn/courses/store';
 
 /**
  * What the Courses tab can do. Asking for a course queues it for the routine
@@ -102,6 +107,19 @@ export async function markCourseProgress(
   const user = await requireUser();
   const supabase = await createLearnClient();
   await setProgress(supabase, user.id, courseId, kind, key, done);
+  revalidatePath(`/learn/courses/${courseId}`);
+}
+
+/**
+ * A concept course's warm-up was answered and the learner knew it: mark the
+ * concepts it covers as known, so the map and the overview fold them away.
+ * Undone the same way, one concept at a time, from the concept's own page.
+ */
+// latency: optimistic
+export async function markConceptsKnown(courseId: string, keys: string[]): Promise<void> {
+  const user = await requireUser();
+  const supabase = await createLearnClient();
+  for (const key of keys) await setProgress(supabase, user.id, courseId, 'lessons', key, true);
   revalidatePath(`/learn/courses/${courseId}`);
 }
 

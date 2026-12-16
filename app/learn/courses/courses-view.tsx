@@ -113,10 +113,12 @@ export function CoursesView({
 function courseLine(course: CourseSummary): string {
   const by = course.provider ? `${course.provider} · ` : '';
   if (course.status === 'ready') {
-    const { runtimeMinutes, pathMinutes, videos } = course.totals;
+    const { runtimeMinutes, pathMinutes, videos, steps, glanceMinutes } = course.totals;
     const taken = course.progress.lessons.length;
     const parts = [
       videos ? `${videos} videos` : null,
+      // A concept course has no lectures: its size is its concepts and its overview pass.
+      !videos && steps ? `${steps} concepts, about ${glanceMinutes ?? 0} min at a glance` : null,
       runtimeMinutes ? `${hours(runtimeMinutes)} as about ${hours(pathMinutes ?? 0)} of lessons` : null,
       taken > 0 ? `${taken} ${taken === 1 ? 'step' : 'steps'} done` : null,
     ].filter(Boolean);

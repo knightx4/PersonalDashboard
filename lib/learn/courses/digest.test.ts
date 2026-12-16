@@ -4,6 +4,9 @@ import {
   checkLectures,
   clock,
   digestTotals,
+  gistOf,
+  GIST_MAX_WORDS,
+  layered,
   linkMoments,
   momentsIn,
   postedLabel,
@@ -439,7 +442,14 @@ describe('checkLectures', () => {
     expect(checked).toEqual({
       ok: true,
       lectures: [
-        { code: 'L07', title: 'VaR', videoId: '92WaNz9mPeY', durationSeconds: 4875, speaker: null, publishedOn: null },
+        {
+          code: 'L07',
+          title: 'VaR',
+          videoId: '92WaNz9mPeY',
+          durationSeconds: 4875,
+          speaker: null,
+          publishedOn: null,
+        },
       ],
     });
   });
@@ -485,6 +495,114 @@ describe('posting dates', () => {
     ]);
     expect(checked.ok).toBe(true);
     if (!checked.ok) return;
-    expect(checked.lectures.map((lecture) => lecture.publishedOn)).toEqual(['2025-06-25', null, null]);
+    expect(checked.lectures.map((lecture) => lecture.publishedOn)).toEqual([
+      '2025-06-25',
+      null,
+      null,
+    ]);
+  });
+});
+
+describe('concept courses', () => {
+  const concept = (title: string, blocks: unknown[]) => ({
+    title,
+    gain: 'Explain the rule and apply it to one company.',
+    blocks,
+  });
+  const gist = {
+    type: 'text',
+    title: null,
+    body: 'What it is and why a business cares.',
+    layer: 'gist',
+  };
+  const how = { type: 'text', title: null, body: 'The mechanism, short.', layer: 'how' };
+  const course = (stages: unknown[]) => ({
+    format: 'concepts',
+    madeFor: 'A tax lead who knows accounting.',
+    intro: 'Read the gists first.',
+    plan: { intro: 'Two topics.', stages },
+    ratings: { intro: '', rows: [] },
+    ideas: Array.from({ length: 5 }, (_, at) => ({ title: `Idea ${at}`, body: 'Why it matters.' })),
+    errors: { intro: '', rows: [] },
+  });
+
+  it('keeps a course with no lectures, short concepts, layers and a warm-up', () => {
+    const checked = checkDigest(
+      course([
+        {
+          key: 'A',
+          short: 'How tax works',
+          title: 'How business tax works',
+          about: 'Taxable income is book profit, adjusted.',
+          after: [],
+          warmup: { question: 'Name a permanent difference.', answer: 'Penalties.', skips: [1] },
+          steps: [concept('Book and tax', [gist, how]), concept('Who pays', [gist])],
+        },
+        {
+          key: 'B',
+          short: 'Entity',
+          title: 'Choosing the entity',
+          about: 'The form sets the layers of tax.',
+          after: ['A'],
+          steps: [concept('Two layers', [gist, { ...how, layer: 'fine' }])],
+        },
+      ]),
+      [],
+    );
+    expect(checked.ok).toBe(true);
+    if (!checked.ok) return;
+    const [first] = checked.digest.plan.stages;
+    expect(checked.digest.format).toBe('concepts');
+    expect(first.warmup?.skips).toEqual(['A.1']);
+    expect(layered(first.steps[0]).map((group) => group.layer)).toEqual(['gist', 'how']);
+    expect(gistOf(first.steps[0])).toHaveLength(1);
+    expect(digestTotals(checked.digest, []).glanceMinutes).toBeGreaterThan(0);
+  });
+
+  it('refuses a concept with no gist, layers out of order, a long gist and a stray skip', () => {
+    const long = {
+      ...gist,
+      body: Array.from({ length: GIST_MAX_WORDS + 5 }, () => 'word').join(' '),
+    };
+    const checked = checkDigest(
+      course([
+        {
+          key: 'A',
+          short: 'How tax works',
+          title: 'How business tax works',
+          about: 'Taxable income is book profit, adjusted.',
+          after: [],
+          warmup: { question: 'Q', answer: 'A', skips: [4] },
+          steps: [
+            concept('No gist', [how]),
+            concept('Backwards', [gist, { ...how, layer: 'fine' }, how]),
+            concept('Long', [long]),
+          ],
+        },
+      ]),
+      [],
+    );
+    expect(checked.ok).toBe(false);
+    if (checked.ok) return;
+    const problems = checked.problems.join('\n');
+    expect(problems).toMatch(/step 1 has no gist/);
+    expect(problems).toMatch(/layers go down in order/);
+    expect(problems).toMatch(/gist runs \d+ words/);
+    expect(problems).toMatch(/warm-up skips 4/);
+  });
+
+  it('refuses layers in a course cut from lectures', () => {
+    const stage = {
+      key: 'A',
+      short: 'Start',
+      title: 'Start',
+      about: 'The start.',
+      after: [],
+      steps: [concept('One', [gist])],
+    };
+    const checked = checkDigest({ ...course([stage]), format: undefined }, []);
+    expect(checked.ok).toBe(false);
+    if (checked.ok) return;
+    expect(checked.problems.join('\n')).toMatch(/not a concept course/);
   });
 });

@@ -67,7 +67,30 @@ export function publishedOnFrom(text: string | null | undefined): string | null 
   return `${match[3]}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
 }
 
-export type Block =
+/**
+ * How deep a block sits in a concept course (docs/LEARN-DIGEST-SPEC.md,
+ * "Concept courses"). The gist is read first and on its own; every other
+ * layer waits behind a press. In a course built from lectures no block has a
+ * layer and every block shows.
+ */
+export const LAYERS = ['gist', 'how', 'example', 'founder', 'fine', 'extra'] as const;
+export type Layer = (typeof LAYERS)[number];
+
+export const LAYER_LABEL: Record<Layer, string> = {
+  gist: 'The gist',
+  how: 'How it works',
+  example: 'Worked example',
+  founder: 'Saying it to a founder',
+  fine: 'The fine print',
+  extra: 'Extras',
+};
+
+/** A gist is the overview pass: a few sentences, never a lesson. */
+export const GIST_MAX_WORDS = 110;
+
+export type Block = BlockBody & { layer?: Layer };
+
+type BlockBody =
   /** Commentary or a text lesson: what to know before or after what sits beside it. */
   | { type: 'text'; title: string | null; body: string }
   /** A stretch of a lecture, played in the page. */
@@ -117,6 +140,13 @@ export type Step = {
   blocks: Block[];
 };
 
+/**
+ * A quick check on what a topic rests on, for a learner who may know it
+ * already. Answered, it marks the concepts it names as known, so the map and
+ * the overview fold them away.
+ */
+export type Warmup = { question: string; answer: string; skips: string[] };
+
 export type Stage = {
   key: string;
   title: string;
@@ -127,6 +157,8 @@ export type Stage = {
   /** The stages to finish first. Empty for where the course starts. */
   after: string[];
   steps: Step[];
+  /** Concept courses only: the check that lets a learner skip what they know. */
+  warmup?: Warmup | null;
 };
 
 export type Plan = {
@@ -137,6 +169,12 @@ export type Plan = {
 };
 
 export type Digest = {
+  /**
+   * `concepts`: a course written from a map of topics and concepts, each
+   * concept in layers, with no lecture series behind it. Left out: a course
+   * cut from lectures.
+   */
+  format?: 'concepts';
   /**
    * The text is written with formulas, `$x$` in a line and `$$…$$` on a line
    * of their own, and the pages set them as maths. Left off, a dollar sign is
@@ -152,6 +190,28 @@ export type Digest = {
   ideas: { title: string; body: string }[];
   errors: { intro: string; rows: { where: string; said: string; correction: string }[] };
 };
+
+/** A course written concept by concept rather than cut from lectures. */
+export function isConceptCourse(digest: Digest | null | undefined): boolean {
+  return digest?.format === 'concepts';
+}
+
+/** The blocks of a step a layer at a time, in the order the layers go down. */
+export function layered(step: Step): { layer: Layer | null; blocks: Block[] }[] {
+  const groups: { layer: Layer | null; blocks: Block[] }[] = [];
+  for (const block of step.blocks) {
+    const layer = block.layer ?? null;
+    const last = groups.at(-1);
+    if (last && last.layer === layer) last.blocks.push(block);
+    else groups.push({ layer, blocks: [block] });
+  }
+  return groups;
+}
+
+/** A step's gist, the blocks the overview pass shows. */
+export function gistOf(step: Step): Block[] {
+  return step.blocks.filter((block) => block.layer === 'gist');
+}
 
 /** A digest kept before plans (learn 0194's first shape) has none; the pages say so. */
 export function hasPlan(digest: Digest | null): digest is Digest {
@@ -297,6 +357,7 @@ export function checkDigest(input: unknown, lectures: readonly Lecture[]): Diges
   }
 
   const words = (body: string) => body.split(/\s+/).filter(Boolean).length;
+  const concepts = input.format === 'concepts';
   const planIn = isObject(input.plan) ? input.plan : {};
   const budgetMinutes =
     typeof planIn.budgetMinutes === 'number' && planIn.budgetMinutes > 0
@@ -335,10 +396,31 @@ export function checkDigest(input: unknown, lectures: readonly Lecture[]): Diges
       let read = 0;
       /** Time spent answering drills: in the step's minutes, never in the watching budget. */
       let answering = 0;
+      let depth = -1;
+      let gistWords = 0;
       list(item.blocks).forEach((block, n) => {
         const here = `${spot}, block ${n + 1}`;
         if (!isObject(block)) return void problems.push(`${here} is not an object.`);
         const type = text(block.type);
+        const layer = readLayer(block.layer);
+        if (block.layer !== undefined && block.layer !== null && !layer)
+          problems.push(
+            `${here} has the layer ${String(block.layer)}; use one of ${LAYERS.join(', ')}.`,
+          );
+        if (concepts && !layer)
+          problems.push(`${here} has no layer; a concept's every block has one.`);
+        if (!concepts && layer)
+          problems.push(`${here} has a layer, but the course is not a concept course.`);
+        if (layer) {
+          const at = LAYERS.indexOf(layer);
+          if (at < depth)
+            problems.push(`${here} is in ${layer} after a deeper layer; layers go down in order.`);
+          depth = Math.max(depth, at);
+          if (layer === 'gist' && type !== 'text')
+            problems.push(`${here} puts a ${type} in the gist; a gist is words alone.`);
+          if (layer === 'gist') gistWords += words(text(block.body));
+        }
+        const count = blocks.length;
         if (type === 'text') {
           const body = prose(block.body, `${here} body`);
           read += words(body);
@@ -401,12 +483,19 @@ export function checkDigest(input: unknown, lectures: readonly Lecture[]): Diges
         } else {
           problems.push(`${here} has no type (text, clip, figure, reading, check or drill).`);
         }
+        if (layer && blocks.length > count) blocks[blocks.length - 1].layer = layer;
       });
+      if (concepts && gistWords === 0)
+        problems.push(`${spot} has no gist; every concept opens on one.`);
+      if (gistWords > GIST_MAX_WORDS)
+        problems.push(
+          `${spot} gist runs ${gistWords} words; keep it to ${GIST_MAX_WORDS}, the rest goes a layer down.`,
+        );
       if (!blocks.some((block) => block.type === 'text'))
         problems.push(`${spot} has no commentary; every step says in words what it is for.`);
       watchSeconds += seconds;
       const minutes = Math.max(1, Math.round((seconds + answering) / 60 + read / 230));
-      if (minutes < MIN_STEP_MINUTES)
+      if (!concepts && minutes < MIN_STEP_MINUTES)
         problems.push(
           `${spot} is ${minutes} min, too short to be a sitting; fold it into the step beside it.`,
         );
@@ -427,6 +516,27 @@ export function checkDigest(input: unknown, lectures: readonly Lecture[]): Diges
       problems.push(
         `${where} short name runs ${short.length} characters; the map has room for 24.`,
       );
+    let warmup: Warmup | null = null;
+    if (raw.warmup !== undefined && raw.warmup !== null) {
+      if (!concepts) problems.push(`${where} has a warm-up, which only a concept course carries.`);
+      const warm = isObject(raw.warmup) ? raw.warmup : {};
+      const skips = list(warm.skips).map((item) => {
+        const at = typeof item === 'number' ? item : Number(text(item));
+        if (!Number.isInteger(at) || at < 1 || at > steps.length) {
+          problems.push(
+            `${where} warm-up skips ${String(item)}, which is not one of its concepts.`,
+          );
+          return '';
+        }
+        return `${key}.${at}`;
+      });
+      if (skips.length === 0) problems.push(`${where} warm-up names no concept it lets you skip.`);
+      warmup = {
+        question: prose(warm.question, `${where} warm-up question`),
+        answer: prose(warm.answer, `${where} warm-up answer`),
+        skips: skips.filter(Boolean),
+      };
+    }
     stages.push({
       key,
       title: prose(raw.title, `${where} title`),
@@ -434,6 +544,7 @@ export function checkDigest(input: unknown, lectures: readonly Lecture[]): Diges
       about: prose(raw.about, `${where} about`),
       after,
       steps,
+      ...(warmup ? { warmup } : {}),
     });
   });
   if (stages.length === 0) problems.push('The plan has no stages.');
@@ -507,6 +618,7 @@ export function checkDigest(input: unknown, lectures: readonly Lecture[]): Diges
     ];
   });
   const digest: Digest = {
+    ...(concepts ? { format: 'concepts' as const } : {}),
     maths: input.maths === true,
     madeFor: prose(input.madeFor, 'madeFor'),
     intro: prose(input.intro, 'intro'),
@@ -516,6 +628,12 @@ export function checkDigest(input: unknown, lectures: readonly Lecture[]): Diges
     errors: { intro: prose(errors.intro, 'Errors intro', false), rows: errorRows },
   };
   return problems.length > 0 ? { ok: false, problems } : { ok: true, digest };
+}
+
+function readLayer(value: unknown): Layer | null {
+  return typeof value === 'string' && (LAYERS as readonly string[]).includes(value)
+    ? (value as Layer)
+    : null;
 }
 
 /** Read lectures a session listed; the same checks whether they come from a file or the database. */
@@ -565,6 +683,15 @@ export function digestTotals(digest: Digest, lectures: readonly Lecture[]) {
   const watchMinutes = steps
     .flatMap((step) => step.blocks)
     .reduce((sum, block) => sum + (block.type === 'clip' ? block.minutes : 0), 0);
+  // The overview pass of a concept course: every topic's about and every gist.
+  const glanceWords =
+    digest.plan.stages.reduce((sum, stage) => sum + stage.about.split(/\s+/).length, 0) +
+    steps
+      .flatMap((step) => gistOf(step))
+      .reduce(
+        (sum, block) => sum + (block.type === 'text' ? block.body.split(/\s+/).length : 0),
+        0,
+      );
   const count = (rating: Rating) =>
     digest.ratings.rows.filter((row) => row.rating === rating).length;
   return {
@@ -573,6 +700,7 @@ export function digestTotals(digest: Digest, lectures: readonly Lecture[]) {
     watchMinutes,
     stages: digest.plan.stages.length,
     steps: steps.length,
+    glanceMinutes: isConceptCourse(digest) ? Math.max(1, Math.round(glanceWords / 230)) : 0,
     share: runtimeMinutes > 0 ? watchMinutes / runtimeMinutes : 0,
     watch: count('watch'),
     parts: count('parts'),

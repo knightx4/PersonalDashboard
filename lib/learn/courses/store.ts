@@ -287,7 +287,10 @@ export async function saveLectures(
   }));
   // Dated and undated rows go up separately: one upsert sends every key of
   // every row, which would write null over the dates the undated rows lack.
-  for (const batch of [rows.filter((row) => 'published_on' in row), rows.filter((row) => !('published_on' in row))]) {
+  for (const batch of [
+    rows.filter((row) => 'published_on' in row),
+    rows.filter((row) => !('published_on' in row)),
+  ]) {
     if (batch.length === 0) continue;
     const { error } = await client
       .from('course_lectures')
@@ -373,12 +376,16 @@ export async function saveDigest(
   input: unknown,
 ): Promise<{ ok: true; totals: CourseTotals } | { ok: false; problems: string[] }> {
   const lectures = await loadLectures(client, userId, courseId);
-  if (lectures.length === 0)
+  // A concept course is written from its map, with no lecture series behind it.
+  const concepts = (input as { format?: unknown } | null)?.format === 'concepts';
+  if (lectures.length === 0 && !concepts)
     return {
       ok: false,
       problems: ['The course has no lectures stored; save the inventory first.'],
     };
-  const counts = await noteCounts(client, userId, courseId);
+  const counts = concepts
+    ? { missing: [] as string[], total: 0 }
+    : await noteCounts(client, userId, courseId);
   if (counts.missing.length > 0) {
     return {
       ok: false,
@@ -484,7 +491,14 @@ export async function setDrillResult(
   of: number,
 ): Promise<CourseProgress> {
   if (!/^[A-Za-z0-9]{1,4}\.\d{1,3}#\d{1,3}$/.test(key)) throw new Error('That is not a drill.');
-  if (!Number.isInteger(of) || of < 1 || of > 20 || !Number.isInteger(right) || right < 0 || right > of)
+  if (
+    !Number.isInteger(of) ||
+    of < 1 ||
+    of > 20 ||
+    !Number.isInteger(right) ||
+    right < 0 ||
+    right > of
+  )
     throw new Error('That result does not add up.');
   const { data, error } = await client
     .from('courses')
