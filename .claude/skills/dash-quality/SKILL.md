@@ -343,6 +343,19 @@ when you see a cause of failure that one fix will not remove.
      (`catchUp` in `lib/dash/vault-writes.ts`, 4 December; two appends to the
      YOSA note were refused on 3 December). A whole new body is still
      refused, after the sync, so nothing the person wrote is overwritten.
+   - A course's built content cannot be searched by any tool. A connected
+     app searched learn.courses for "1099" with `contains` on `digest`, then
+     `steps`, then `digest` again (both jsonb; connector calls 5f62fa97 and
+     0693ca3a on 14 December, cc1836f4 on 15 December). The hint added 14
+     December names the table's text columns, but the word is not in `title`,
+     `about` or `goal`; it lives in the built `digest` and `steps`. `recall`
+     indexes learn.aims, card_notes and feed_cards, not learn.courses, and
+     `search` reads a course by title, code, term and school, not its text.
+     query_rows cannot substring-search jsonb (supabase-js filters, no SQL
+     text), so the fix is to index a course's built content for `recall` or
+     give a dedicated read of it, not to loosen query_rows. On 16 December
+     this was two days past the hint, under the one-week bar above and no
+     alert; revisit after 21 December if the guess holds.
    - A connector failure is proven fixed for free: this session can call
      the Dash connector's own tools (`mcp__Dash__*`, loaded with
      ToolSearch), so re-send the failing read after the deploy instead of
