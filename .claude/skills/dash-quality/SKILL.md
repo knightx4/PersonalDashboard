@@ -216,9 +216,12 @@ when you see a cause of failure that one fix will not remove.
    (20 seconds), retries once on a dropped connection or a 5xx
    (`isTransientDbError`), and each error tells the model what to try
    instead. The Vercel log says `ask tool <name> failed: timed out` or
-   `failed once, retrying`; count those before raising the limit. Left: the
-   lookups that catch their own errors and answer `ok: false` (search_mail,
-   read_job_board, find_places) still word their own failures.
+   `failed once, retrying`; count those before raising the limit. Done 11
+   December: the lookups that catch their own errors keep the cause where
+   the skill looks for it. read_job_board and find_places log `ask tool
+   <name> failed: <why>` (the board fetch's error, Google's answer), which
+   the model is not shown; search_mail already passes a failed mailbox's
+   error in its note.
 3. **Whole answers, not a page.** Questions about all of something ("roles at
    X", "how much on Y") must reach a filtered query or a count, not the first
    50 rows of a list. Find where the tools return a page and the prompt lets
@@ -227,6 +230,10 @@ when you see a cause of failure that one fix will not remove.
    picture" case 71b0bc38 still read interviews, todos and goals through
    `query_rows`/`list_rows`/`table_info`; a failed case's `lookups` now keep
    each call's input, so read them there before guessing which page it was.
+   Done 6 December: an application row from query_rows or list_rows is
+   named "role at company" (`titleVia` on job_search.applications), where
+   it was named by its id because next_action is empty on all but one of
+   1,227; the fallback on 3 December listed ten bare ids.
 4. **Grounding.** Every factual claim about their data must rest on a row a
    lookup returned. On 22 October a thread reply said an answer "calls
    Decagon's pricing on work done a finance question"; the answer says
@@ -276,11 +283,22 @@ when you see a cause of failure that one fix will not remove.
      Done 22 November: `open_row` says "Could not read: the comments under
      this row." when its thread read fails, and the connector logs the open
      as partial.
+     Done 7 December: `agenda` names the sources that did not answer
+     ("Could not read: Bills and renewals.", from `loadAgenda`'s `failed`),
+     so the connector logs it as partial. Done 9 December: `recall` never
+     dropped a row whose link read failed (it opens on its workspace's page
+     and the totals hold), but the failure was silent; its note now says
+     "Could not read: the pages of the job search notes." and the connector
+     logs the call as partial.
    - The connector counts every ref as seen (`seen: () => …` in
      `lib/connector/writes.ts`), so a write that takes two tables reads a
      bare id as the first. On 15 November `add_role_note` refused 11
-     application ids as roles; it now reads the id as either (fixed). Any
-     other write whose `seenRef` lists two tables needs the same check.
+     application ids as roles; it now reads the id as either (fixed). Done
+     10 December: `applicationFor` in `lib/dash/interview-writes.ts`
+     (add_interview_round, write_prep_note, link_round_email) had the same
+     fault and now reads a bare id as a role, then as an application; no
+     connected app had hit it yet (7 rounds added, all with role ids). No
+     other write picks between two tables by `seen`.
    - `recall` over the connector cannot record its embedding spend (token
      transactions are read-only, migration 0134), so it goes unrecorded.
    - ~~No lookup has a time limit.~~ Done 14 November with item 2: 20 seconds each.
@@ -308,7 +326,10 @@ when you see a cause of failure that one fix will not remove.
      `lib/ask/query.ts`). Done 5 December: job_search.applications filtered
      by company_id (refused with a hint since 26 November, sent again twice
      on 5 December) now reads the person's roles at that company and filters
-     role_id by them (`LINKED_COLUMN_FILTERS`). When a hint is ignored for a
+     role_id by them (`LINKED_COLUMN_FILTERS`). Done 8 December: a company
+     given by name (`company` or `company_name`, equals, one_of or contains)
+     reads through job_search.companies by name, then the roles, then role_id
+     (a connected app sent company contains "Fitch" on 7 December). When a hint is ignored for a
      week, make the tool take the call instead. Left: other writes' refs still need the whole id.
      Done 21 November: the vault writes take a note's path (with or without
      `.md`) as its ref (`noteNamed` in `lib/dash/vault-writes.ts`), and a
@@ -322,6 +343,19 @@ when you see a cause of failure that one fix will not remove.
      (`catchUp` in `lib/dash/vault-writes.ts`, 4 December; two appends to the
      YOSA note were refused on 3 December). A whole new body is still
      refused, after the sync, so nothing the person wrote is overwritten.
+   - A course's built content cannot be searched by any tool. A connected
+     app searched learn.courses for "1099" with `contains` on `digest`, then
+     `steps`, then `digest` again (both jsonb; connector calls 5f62fa97 and
+     0693ca3a on 14 December, cc1836f4 on 15 December). The hint added 14
+     December names the table's text columns, but the word is not in `title`,
+     `about` or `goal`; it lives in the built `digest` and `steps`. `recall`
+     indexes learn.aims, card_notes and feed_cards, not learn.courses, and
+     `search` reads a course by title, code, term and school, not its text.
+     query_rows cannot substring-search jsonb (supabase-js filters, no SQL
+     text), so the fix is to index a course's built content for `recall` or
+     give a dedicated read of it, not to loosen query_rows. On 16 December
+     this was two days past the hint, under the one-week bar above and no
+     alert; revisit after 21 December if the guess holds.
    - A connector failure is proven fixed for free: this session can call
      the Dash connector's own tools (`mcp__Dash__*`, loaded with
      ToolSearch), so re-send the failing read after the deploy instead of
@@ -329,11 +363,12 @@ when you see a cause of failure that one fix will not remove.
 7. **Thread replies are graded like Ask, with two gaps.** Since 22 October
    a reply to an `@dash` comment keeps its lookups on its turn
    (`addThreadTurn` in `lib/thread/store.ts`), so the health sees it fail or
-   run out of lookups. Still open: Goals comments are written through
-   `writeComment` (`lib/goals/ask.ts`) and keep no lookups; and a thread
-   reply has no thumbs, so the person can only say it was bad by replying,
-   which the pushback check reads. Give thread replies the same thumbs Ask
-   answers have.
+   run out of lookups. Done 12 December: a reply on a goal or step
+   (`lib/goals/ask.ts`) passes its lookups through `writeComment` too; the
+   16 goal replies before then kept none. Still open: a thread reply has no
+   thumbs, so the person can only say it was bad by replying, which the
+   pushback check reads. Give thread replies the same thumbs Ask answers
+   have.
 8. **Keep it cheap.** The person does not want to pay for testing. Hold the
    monthly run under $1.50 (`cost_micros`), and the month's checks, by hand
    and monthly, under about $3 together (`core.model_spend`, operation

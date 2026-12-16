@@ -83,6 +83,11 @@ function placeFound(place: FoundPlace, isHome: boolean) {
 
 /** The lookup's result as a tool result: places as `found`, a refusal or failure as its own message. */
 export function placesToolResult(result: PlacesLookupResult): AskToolResult {
+  if (result.status === 'failed') {
+    // The model gets the plain message; the log keeps what Google answered.
+    console.error(`ask tool find_places failed: ${result.detail}`);
+    return { ok: false, error: result.message };
+  }
   if (result.status !== 'ok') return { ok: false, error: result.message };
   const near = result.center.isHome ? 'home' : result.center.label;
   const found = result.places.map((place) => placeFound(place, result.center.isHome));

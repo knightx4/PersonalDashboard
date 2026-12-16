@@ -55,6 +55,14 @@ export const jobsSources: ModuleSources = {
       weight: 'record',
       search: ['next_action'],
       title: 'next_action',
+      // next_action is empty on all but one of 1,227 applications, so a
+      // lookup named each by its id; the fallback on 3 December listed ten
+      // bare ids. The role and its company name it instead.
+      titleVia: {
+        embed: 'role:roles!applications_role_id_fkey',
+        column: 'title',
+        at: { embed: 'company:companies!roles_company_id_fkey', column: 'name' },
+      },
       href: () => '/jobs/pipeline',
       // An application is known by its role, so a path walks through it to
       // the role rather than naming it.

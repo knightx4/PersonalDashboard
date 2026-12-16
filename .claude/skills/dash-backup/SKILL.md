@@ -215,6 +215,19 @@ select name from you.board_advisors where id = '<advisor_id>' and user_id = '<us
 to; `request` is the bot's version of it. Read every row in `refs` before you
 start: the bot named them because the work needs them.
 
+**A picture from the thread** (a chart or diagram a bot drew, or one the
+person sent) is kept in `core.attachments` against its message, so it is
+reachable even when the bot says it is not. To put one into a vault note, find
+it and call the Dash connector's `add_vault_image` with its ref; never redraw
+it, and never commit the file some other way:
+
+```sql
+select a.id, a.name, a.content_type, a.created_at from core.attachments a
+join you.advisor_messages m on a.ref = 'you.advisor_messages:' || m.id
+where m.chat_id = '<advisor_chat_id>' and a.user_id = '<user_id>'
+order by a.created_at desc;
+```
+
 **Say you are at work.** Run this first, and again after each long stretch,
 about every ten minutes. It keeps `last_seen_at`, which is how a session gone
 quiet is noticed:

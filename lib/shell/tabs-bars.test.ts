@@ -84,7 +84,7 @@ const LEARN_SHARED: NavSection[] = [
     label: 'Reading lists',
     icon: 'tracks',
     exact: true,
-    alsoMatches: ['/learn/t/', '/learn/r/'],
+    alsoMatches: ['/learn/t/', '/learn/r/', '/learn/vital'],
   },
 ];
 const LEARN_VIDEOS: NavSection = {

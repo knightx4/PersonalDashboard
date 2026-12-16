@@ -173,6 +173,19 @@ describe('add_interview_round', () => {
     expect(result.summary).toBe('Dash added round 1, Systems design, to Product designer, on 2026-10-09.');
   });
 
+  it('reads a bare application id as the application when every ref counts as seen, as over the connector', async () => {
+    const connector = { ...context(), seen: () => true };
+    const result = ok(await apply({ role_ref: OLD_APPLICATION, kind: 'take_home' }, connector));
+    expect(rounds().at(-1)).toMatchObject({ application_id: OLD_APPLICATION, round_number: 1 });
+    expect(result.summary).toContain('to Product designer');
+    // A role id still takes the role's latest application.
+    ok(await apply({ role_ref: ROLE, kind: 'take_home' }, connector));
+    expect(rounds().at(-1)).toMatchObject({ application_id: APPLICATION, round_number: 2 });
+    // Another person's application is refused either way.
+    const theirs = await apply({ role_ref: '00000000-0000-4000-8000-000000000c06', kind: 'take_home' }, connector);
+    expect(theirs).toEqual({ ok: false, error: 'That role is not one of theirs, or it has no application to add a round to.' });
+  });
+
   it('refuses a role that is not theirs, one no lookup returned, and a kind it does not know', async () => {
     seen.add(`job_search.roles:${THEIR_ROLE}`);
     expect(await apply({ role_ref: THEIR_ROLE, kind: 'take_home' })).toEqual({

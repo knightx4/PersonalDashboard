@@ -100,6 +100,64 @@ describe('the Vault writes', () => {
     expect(rows.find((row) => row.id === NOTE)?.body).toBe('# Flat\n\nThe boiler is due a service.\n');
   });
 
+  it('saves a picture from a thread into the attachments folder and embeds it at the note\'s foot', async () => {
+    const IMAGE = '88888888-8888-4888-8888-888888888888';
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47]);
+    const { env, rows, vault } = setup({
+      'core.attachments': [
+        { id: '99999999-9999-4999-8999-999999999999', user_id: ME, path: `${ME}/old-curves.png`, name: 'curves.png', content_type: 'image/png', size_bytes: 4, created_at: '2026-11-01T00:00:00Z' },
+        { id: IMAGE, user_id: ME, path: `${ME}/new-curves.png`, name: 'curves.png', content_type: 'image/png', size_bytes: 4, created_at: '2026-11-20T00:00:00Z' },
+        { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', user_id: SOMEONE, path: `${SOMEONE}/x.png`, name: 'theirs.png', content_type: 'image/png', size_bytes: 4, created_at: '2026-11-20T00:00:00Z' },
+        { id: 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb', user_id: ME, path: `${ME}/menu.pdf`, name: 'menu.pdf', content_type: 'application/pdf', size_bytes: 4, created_at: '2026-11-20T00:00:00Z' },
+      ],
+      'obsidian.attachments': [
+        { user_id: ME, path: 'Resources/Attachments/a.webp' },
+        { user_id: ME, path: 'Resources/Attachments/b.webp' },
+        { user_id: ME, path: 'Bulk/Resources/Attachments/c.webp' },
+      ],
+    });
+    const downloaded: string[] = [];
+    Object.assign(env.core, {
+      storage: {
+        from: (bucket: string) => ({
+          download: async (path: string) => {
+            downloaded.push(`${bucket}:${path}`);
+            return { data: new Blob([png]), error: null };
+          },
+        }),
+      },
+    });
+
+    const change = await made(env, 'add_vault_image', {
+      note_ref: NOTE,
+      image: 'curves.png',
+      heading: 'Feedback loop',
+      caption: 'Hype pulls in money.',
+    });
+
+    expect(downloaded).toEqual([`attachments:${ME}/new-curves.png`]);
+    expect([...vault.files.keys()]).toEqual(['Resources/Attachments/curves.png']);
+    expect(vault.files.get('Resources/Attachments/curves.png')).toEqual(png);
+    expect(rows.find((row) => row.id === NOTE)?.body).toBe(
+      '# Flat\n\nThe boiler is due a service.\n\n## Feedback loop\n\n![[Resources/Attachments/curves.png]]\n\nHype pulls in money.\n',
+    );
+    expect(change).toMatchObject({ kind: 'add_vault_image', op: 'update' });
+    expect(change.summary).toContain('Resources/Attachments/curves.png');
+
+    // The Undo takes the note's text back.
+    expect(await undo(env, change)).toEqual({ ok: true });
+    expect(rows.find((row) => row.id === NOTE)?.body).toBe('# Flat\n\nThe boiler is due a service.\n');
+
+    // A second picture of the same name takes the next one, by its ref this time.
+    await made(env, 'add_vault_image', { note_ref: NOTE, image: `core.attachments:${IMAGE}` });
+    expect([...vault.files.keys()]).toEqual(['Resources/Attachments/curves.png', 'Resources/Attachments/curves 2.png']);
+    expect(rows.find((row) => row.id === NOTE)?.body).toMatch(/\n\n!\[\[Resources\/Attachments\/curves 2\.png\]\]\n$/);
+
+    expect(await refused(env, 'add_vault_image', { note_ref: NOTE, image: 'theirs.png' })).toMatch(/No picture of theirs/);
+    expect(await refused(env, 'add_vault_image', { note_ref: NOTE, image: 'menu.pdf' })).toMatch(/not a PNG, JPEG, GIF or WebP/);
+    expect(await refused(env, 'add_vault_image', { note_ref: NOTE })).toMatch(/image is missing/);
+  });
+
   it('finds the note by its path as well as its id, as a lookup shows both', async () => {
     const { env, rows } = setup();
     const body = () => rows.find((row) => row.id === NOTE)?.body;
@@ -258,6 +316,6 @@ describe('the Vault writes', () => {
   });
 
   it('marks the note kinds as the ones whose Undo is a commit', () => {
-    expect(VAULT_FILE_KINDS).toEqual(['write_vault_note', 'edit_vault_note', 'rename_vault_note', 'file_quick_note']);
+    expect(VAULT_FILE_KINDS).toEqual(['write_vault_note', 'edit_vault_note', 'add_vault_image', 'rename_vault_note', 'file_quick_note']);
   });
 });

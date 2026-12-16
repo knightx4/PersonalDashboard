@@ -23,7 +23,7 @@ import type { DashWriteContext, DashWriteResult, DashWriteTool } from './registr
 import { zoneDay } from '@/lib/core/when';
 import { readSubject } from '@/lib/core/dash-actions';
 import { namedItems } from '@/lib/ask/change-view';
-import { asText, LISTABLE, listableSource, ownerColumn, viaTitle } from '@/lib/ask/list-rows';
+import { asText, LISTABLE, listableSource, ownerColumn, viaSelect, viaTitle } from '@/lib/ask/list-rows';
 import { rowsOfSet, SET_CAP } from './sets';
 
 /**
@@ -866,7 +866,7 @@ async function rowNames(ctx: DashWriteContext, table: string, refs: string[]): P
   const refColumn = source.ref ?? 'id';
   const roleColumn = table === 'job_search.applications' ? ['role_id'] : table === 'job_search.roles' ? ['company_id'] : [];
   const plain = [...new Set([refColumn, 'id', source.title, ...roleColumn])];
-  const select = source.titleVia ? [...plain, `${source.titleVia.embed}(${source.titleVia.column})`] : plain;
+  const select = source.titleVia ? [...plain, viaSelect(source.titleVia)] : plain;
   const [schema, name] = table.split('.') as [AskSchema, string];
   const { data, error } = await (await ctx.db(schema)).from(name).select(select.join(', ')).eq(owner, ctx.userId).in(refColumn, refs);
   if (error) throw new Error(`Reading ${table} failed: ${error.message}`);

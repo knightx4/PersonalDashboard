@@ -21,8 +21,15 @@ import { parseLevel3, type Level3Article } from '@/lib/learn/areas/level3';
 
 export const LEVEL4_INDEX = 'Wikipedia:Vital articles/Level 4';
 
-/** The index page lists eleven sections; fewer means the parse went wrong. */
-export const LEVEL4_SECTIONS = 11;
+/**
+ * The index page listed eleven sections until December 2026, when it named a
+ * twelfth. Wikipedia's editors move the split now and then, so the import
+ * takes a range: far outside it means the parse went wrong, not the list.
+ */
+export const LEVEL4_SECTIONS = { min: 9, max: 16 } as const;
+
+/** Subpages the index links that hold no articles of the list itself. */
+const NOT_A_SECTION = /archive|removed|proposal|statistic|talk|discussion|criteria|template|sandbox/i;
 
 /**
  * Fewer than this across all sections and the import refuses to write. The
@@ -80,6 +87,7 @@ export function parseLevel4Index(wikitext: string): { page: string; name: string
     const rest = page.slice('Wikipedia:Vital articles/Level 4/'.length);
     // A link to a subpage of a section is the section's business, not the index's.
     if (!rest || rest.includes('/')) continue;
+    if (NOT_A_SECTION.test(rest)) continue;
     if (seen.has(page)) continue;
     seen.add(page);
     sections.push({ page, name: (match[2] ?? rest).trim() || rest });

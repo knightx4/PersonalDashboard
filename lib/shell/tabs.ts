@@ -113,7 +113,8 @@ export const WORKSPACE_TABS: Readonly<Record<TabWorkspace, readonly WorkspaceTab
       label: 'Reading lists',
       icon: 'tracks',
       exact: true,
-      alsoMatches: ['/learn/t/', '/learn/r/'],
+      // Wikipedia's vital articles are a reading list of their own (learn 0199).
+      alsoMatches: ['/learn/t/', '/learn/r/', '/learn/vital'],
     },
     // The owner's alone: every transcript the library fetches spends the
     // owner's TranscriptAPI credits.

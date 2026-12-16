@@ -131,6 +131,8 @@ export const PAGE_ROUTES: readonly string[] = [
   '/learn/topics/review',
   '/learn/videos',
   '/learn/videos/[videoId]',
+  '/learn/vital',
+  '/learn/vital/[section]',
   '/learn/youtube',
   '/learn/youtube/[slug]',
   '/learn/youtube/p/[id]',

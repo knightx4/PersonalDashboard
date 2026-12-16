@@ -19,7 +19,7 @@ export type JobBoardPosting = { title: string; location: string | null; url: str
 
 export type JobBoardResult =
   | { ok: true; vendor: string; token: string; postings: JobBoardPosting[] }
-  | { ok: false; reason: 'not_found' | 'unreachable' };
+  | { ok: false; reason: 'not_found' | 'unreachable'; detail?: string };
 
 /** How many roles one answer lists; a board longer than this is said to be. */
 export const JOB_BOARD_LIMIT = 80;
@@ -31,6 +31,11 @@ export async function jobBoardLookup(ctx: AskContext, input: Record<string, unkn
 
   const read = await ctx.readJobBoard(url);
   if (!read.ok) {
+    // The model is told the page could not be read; the log keeps why, so a
+    // failure can be traced from the minute it happened (dash-quality skill).
+    if (read.reason === 'unreachable') {
+      console.error(`ask tool read_job_board failed: ${url}: ${read.detail ?? 'no detail'}`);
+    }
     return {
       ok: false,
       error:

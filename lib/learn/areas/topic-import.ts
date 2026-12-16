@@ -97,13 +97,13 @@ export type TopicImportSummary = {
   stopped: string | null;
 };
 
-class OutOfTime extends Error {}
+export class OutOfTime extends Error {}
 
 /**
  * A polite GET: spaced from the last one, and retried after a 429 or a
  * maxlag refusal while the deadline allows.
  */
-function politeGetter(ports: ImportPorts, deadline: number) {
+export function politeGetter(ports: ImportPorts, deadline: number) {
   let last = 0;
   return async (url: string): Promise<string> => {
     for (let attempt = 0; ; attempt += 1) {
@@ -125,13 +125,16 @@ function politeGetter(ports: ImportPorts, deadline: number) {
   };
 }
 
-type Getter = (url: string) => Promise<string>;
+export type Getter = (url: string) => Promise<string>;
 
 /** Every article on the Level 4 list, each once, with where it was filed. */
 export async function fetchLevel4(get: Getter): Promise<{ title: string; section: string }[]> {
   const sections = parseLevel4Index(await get(rawPageUrl(LEVEL4_INDEX)));
-  if (sections.length !== LEVEL4_SECTIONS) {
-    throw new Error(`The Level 4 index named ${sections.length} sections, not ${LEVEL4_SECTIONS}; nothing was added.`);
+  if (sections.length < LEVEL4_SECTIONS.min || sections.length > LEVEL4_SECTIONS.max) {
+    throw new Error(
+      `The Level 4 index named ${sections.length} sections (${sections.map((s) => s.name).join(', ')}), ` +
+        `outside ${LEVEL4_SECTIONS.min} to ${LEVEL4_SECTIONS.max}; nothing was added.`,
+    );
   }
 
   const seen = new Set<string>();

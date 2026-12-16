@@ -19,6 +19,8 @@ export function fakeVaultNotes(rows: Row[], userId: string) {
   const commits: string[] = [];
   /** Files the repository holds at a newer blob than the stored note, as after an edit in Obsidian not yet synced. */
   const ahead = new Map<string, { blobSha: string; body: string }>();
+  /** Binary files committed (add_vault_image), by path. */
+  const files = new Map<string, Uint8Array>();
   let n = 0;
 
   const live = (path: string) => rows.find((row) => row.path === path && row.deleted_at == null && row.user_id === userId) ?? null;
@@ -40,6 +42,12 @@ export function fakeVaultNotes(rows: Row[], userId: string) {
       blobs.set(blobSha, text);
       commits.push(`create ${path}: ${message}`);
       return { blobSha, commitSha: `c${n}` };
+    },
+    createFile: async (path: string, bytes: Uint8Array, message: string) => {
+      if (files.has(path)) throw new VaultConflictError('exists', path);
+      files.set(path, bytes);
+      commits.push(`create ${path}: ${message}`);
+      return { blobSha: `f${(n += 1)}`, commitSha: `c${n}` };
     },
     deleteNote: async (path: string, expected: string, message: string) => {
       if (live(path)?.blob_sha !== expected) throw new VaultConflictError('stale', path);
@@ -123,5 +131,5 @@ export function fakeVaultNotes(rows: Row[], userId: string) {
     ahead.clear();
   }
 
-  return { ports, commits, blobs, note, editInRepository, sync };
+  return { ports, commits, blobs, files, note, editInRepository, sync };
 }
