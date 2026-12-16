@@ -9,6 +9,7 @@ import { cn } from '@/lib/cn';
 import { sectionSubject } from '@/lib/core/section-path';
 import {
   clock,
+  isConceptCourse,
   LAYER_LABEL,
   layered,
   linkMoments,
@@ -50,6 +51,8 @@ export function LessonView({
   const stepHref = (key: string) => `/learn/courses/${course.id}/l/${encodeURIComponent(key)}`;
   const mapHref = `/learn/courses/${course.id}`;
   const maths = course.digest?.maths === true;
+  // A concept course's steps are its concepts, and the page calls them so.
+  const unit = isConceptCourse(course.digest) ? 'Concept' : 'Step';
   const done = new Set(course.progress.lessons);
   // The first clip is ready to play; the rest load when pressed, so a step with several stays light.
   const firstClip = step.blocks.findIndex((block) => block.type === 'clip');
@@ -88,7 +91,7 @@ export function LessonView({
         <div className="space-y-1.5">
           <ol
             className="flex gap-1"
-            aria-label={`Step ${at + 1} of ${stage.steps.length} in ${shortName(stage)}`}
+            aria-label={`${unit} ${at + 1} of ${stage.steps.length} in ${shortName(stage)}`}
           >
             {stage.steps.map((item, index) => (
               <li
@@ -101,7 +104,8 @@ export function LessonView({
             ))}
           </ol>
           <p className="tabular text-small text-ink-muted [overflow-wrap:anywhere]">
-            {shortName(stage)} · step {at + 1} of {stage.steps.length} · {step.minutes} min
+            {shortName(stage)} · {unit.toLowerCase()} {at + 1} of {stage.steps.length} ·{' '}
+            {step.minutes} min
           </p>
         </div>
 
