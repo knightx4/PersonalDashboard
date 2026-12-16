@@ -383,6 +383,7 @@ function NumberView({
         autoComplete="off"
         aria-label="Your answer"
         placeholder={part.unit === '%' ? 'e.g. 21' : 'e.g. 12,400'}
+        // ui-ok: the 44 pixel phone press target the phone checks require; the dial still sets it elsewhere
         className="tabular max-sm:h-11"
         value={typed}
         disabled={locked}
