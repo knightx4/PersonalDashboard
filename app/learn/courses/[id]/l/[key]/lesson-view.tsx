@@ -9,6 +9,8 @@ import { cn } from '@/lib/cn';
 import { sectionSubject } from '@/lib/core/section-path';
 import {
   clock,
+  LAYER_LABEL,
+  layered,
   linkMoments,
   postedLabel,
   type Block,
@@ -103,22 +105,44 @@ export function LessonView({
           </p>
         </div>
 
-        {step.blocks.map((block, index) => (
-          <BlockView
-            key={index}
-            block={block}
-            lectures={byCode}
-            text={text}
-            maths={maths}
-            deferred={index !== firstClip}
-            fold={`learn.course.check.${course.id}.${step.key}.${index}`}
-            drill={{
-              courseId: course.id,
-              key: drillKey(step.key, index),
-              last: course.progress.drills[drillKey(step.key, index)] ?? null,
-            }}
-          />
-        ))}
+        {layered(step).map((group) => {
+          const views = group.blocks.map((block) => {
+            const index = step.blocks.indexOf(block);
+            return (
+              <BlockView
+                key={index}
+                block={block}
+                lectures={byCode}
+                text={text}
+                maths={maths}
+                deferred={index !== firstClip}
+                fold={`learn.course.check.${course.id}.${step.key}.${index}`}
+                drill={{
+                  courseId: course.id,
+                  key: drillKey(step.key, index),
+                  last: course.progress.drills[drillKey(step.key, index)] ?? null,
+                }}
+              />
+            );
+          });
+          // A course cut from lectures has no layers, and the gist is read as it stands.
+          if (group.layer === null || group.layer === 'gist')
+            return (
+              <div key={step.blocks.indexOf(group.blocks[0])} className="space-y-5">
+                {views}
+              </div>
+            );
+          return (
+            <Disclosure
+              key={step.blocks.indexOf(group.blocks[0])}
+              title={LAYER_LABEL[group.layer]}
+              meta={layerMeta(group.blocks)}
+              bodyClassName="mt-3 space-y-5"
+            >
+              {views}
+            </Disclosure>
+          );
+        })}
 
         <StepFoot
           key={step.key}
@@ -132,6 +156,26 @@ export function LessonView({
       </div>
     </PageColumn>
   );
+}
+
+/** The closed line of a layer: how long it takes, and whether it holds a drawing or a question. */
+function layerMeta(blocks: Block[]): string {
+  const words = blocks
+    .map((block) =>
+      block.type === 'text'
+        ? block.body
+        : block.type === 'check'
+          ? block.question + block.answer
+          : '',
+    )
+    .join(' ')
+    .split(/\s+/)
+    .filter(Boolean).length;
+  const parts = [`${Math.max(1, Math.round(words / 230))} min`];
+  if (blocks.some((block) => block.type === 'figure')) parts.push('a drawing');
+  if (blocks.some((block) => block.type === 'check' || block.type === 'drill'))
+    parts.push('a question');
+  return parts.join(' · ');
 }
 
 function BlockView({
@@ -173,8 +217,10 @@ function BlockView({
       <Card padding="dense" className="space-y-2">
         <p className="tabular text-small text-ink-muted [overflow-wrap:anywhere]">
           Watch · {block.minutes} min · {lecture.speaker ?? lecture.title}
-          {postedLabel(lecture.publishedOn) ? ` · posted ${postedLabel(lecture.publishedOn)}` : ''} ·{' '}
-          {block.code} {clock(block.start)} to {clock(block.end)}
+          {postedLabel(lecture.publishedOn)
+            ? ` · posted ${postedLabel(lecture.publishedOn)}`
+            : ''}{' '}
+          · {block.code} {clock(block.start)} to {clock(block.end)}
         </p>
         <p className="text-ui text-ink [overflow-wrap:anywhere]">Listen for: {block.listenFor}</p>
         <ClipPlayer
@@ -253,7 +299,9 @@ function BlockView({
             <CourseMarkdown
               maths={maths}
               markdown={text(source)}
-              className={aside ? 'vault-prose prose-compact prose-aside' : 'vault-prose prose-compact'}
+              className={
+                aside ? 'vault-prose prose-compact prose-aside' : 'vault-prose prose-compact'
+              }
             />
           ))}
         />
@@ -282,7 +330,10 @@ function BlockView({
 }
 
 /** A drill's words drawn on the server, for the part of it that runs in the browser. */
-function drillText(drill: Drill, draw: (source: string, aside?: boolean) => React.ReactNode): DrillText {
+function drillText(
+  drill: Drill,
+  draw: (source: string, aside?: boolean) => React.ReactNode,
+): DrillText {
   return {
     setup: draw(drill.setup),
     parts: drill.parts.map((part) => {
@@ -290,7 +341,10 @@ function drillText(drill: Drill, draw: (source: string, aside?: boolean) => Reac
       if (part.kind === 'choose')
         return {
           prompt,
-          options: part.options.map((option) => ({ text: draw(option.text), why: draw(option.why, true) })),
+          options: part.options.map((option) => ({
+            text: draw(option.text),
+            why: draw(option.why, true),
+          })),
         };
       if (part.kind === 'number') return { prompt, working: draw(part.working) };
       if (part.kind === 'sort')

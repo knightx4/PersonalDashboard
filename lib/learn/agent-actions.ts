@@ -429,6 +429,10 @@ export const learnActions: ModuleActions = {
       'own',
       "Ticking a step of a course's plan done records the person's own study.",
     ),
+    markConceptsKnown: none(
+      'own',
+      "Saying they already knew a topic's warm-up is the person's own judgement of what they know.",
+    ),
     saveDrillResult: none(
       'own',
       "A drill's result is the person's own answers, marked as they give them.",

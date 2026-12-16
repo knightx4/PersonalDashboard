@@ -255,6 +255,52 @@ would have lost.
 The two sections below describe the first shape and are kept for the
 reasoning. Where they disagree with this one, this one holds.
 
+## Concept courses
+
+Decided by the owner on 16 December 2026, after the tax courses. A course
+built from 37 videos opened its first step on about 9,800 characters of text
+and a clip from 10:58 of someone else's talk. The owner's verdict: it "just
+throws a big block of text at me and some clip from the middle of a random
+podcast", and "it just jumps straight into the details without even doing the
+high level stuff first". Concept-first had been the intent from the start; it
+was lost when the concept map was folded into the plan on 16 November.
+
+So a subject course can be written from a map of concepts instead of cut
+from lectures. It is the same digest with `"format": "concepts"`, kept and
+drawn by the same code, with these differences:
+
+- **Topics and concepts.** A stage is a topic (five to eight a course), a
+  step is a concept (three to six a topic): one idea a learner can explain.
+  The map is drafted first, from the goal and what the exam tests, and the
+  owner can change it before any lesson is written.
+- **Layers.** Every block carries a `layer`, in this order: `gist` (two to
+  four sentences, words only, at most 110 words), `how` (the mechanism, and
+  why the law does it), `example`, `founder` (the point said to a
+  non-accountant owner), `fine` (exceptions, traps, exam angle, current
+  amounts), `extra` (a clip or reading, only if it explains exactly this
+  concept from its first second). The concept's page shows the gist and
+  folds every other layer behind a press, with its reading time on the
+  closed line. `checkDigest` refuses a concept with no gist, a gist over the
+  limit, a layer above a shallower one, and a layer in a lecture course.
+- **The overview pass.** The course opens on an At a glance tab: every
+  topic's `about` and every concept's gist, top to bottom. Tax
+  Fundamentals reads in about ten minutes that way.
+- **Skipping what is known.** A topic may carry a `warmup`: one question on
+  the ground it rests on, an answer, and the concepts it covers. Pressing "I
+  knew it" marks them done, so the overview and the map fold them. Nothing
+  is marked by reading the answer alone.
+- **One running case.** Every worked example uses one illustrative company
+  whose figures agree across the course and add up, in a last topic, to one
+  finished return.
+- **No lectures.** A concept course has no lectures, ratings or errors, and
+  no step minimum; its header gives topics, concepts and the two reading
+  times. Clips are optional extras.
+
+The owner chose these from a longer list of learning-science ideas (the doc
+"Learn courses: a concept-first plan"). Spaced recall, mixed "which rule
+applies" questions and find-the-error reviews are the next layer, after the
+reading-only pass has been tried.
+
 ## Lesson shape
 
 A lesson is one concept cluster, rendered in this order:

@@ -16,6 +16,7 @@ import {
   type Plan,
   type Rating,
   type Step,
+  isConceptCourse,
 } from '@/lib/learn/courses/digest';
 import {
   afterNames,
@@ -28,6 +29,7 @@ import {
 import type { Course } from '@/lib/learn/courses/store';
 import { hours } from '../format';
 import { CourseMarkdown } from './course-markdown';
+import { GlanceTab } from './glance-tab';
 import { PlanMap, type MapStage } from './plan-map';
 
 /**
@@ -48,7 +50,18 @@ const TABS = [
   { id: 'lectures', label: 'Lectures' },
 ] as const;
 
-type TabId = (typeof TABS)[number]['id'];
+/**
+ * A concept course (docs/LEARN-DIGEST-SPEC.md, "Concept courses") opens on
+ * the overview pass, every topic and every concept's gist in one read, and
+ * has no lectures to list.
+ */
+const CONCEPT_TABS = [
+  { id: 'glance', label: 'At a glance' },
+  { id: 'plan', label: 'Concepts' },
+  { id: 'ideas', label: 'Big ideas' },
+] as const;
+
+type TabId = (typeof TABS)[number]['id'] | (typeof CONCEPT_TABS)[number]['id'];
 
 /** Where a moment opens: the lecture's own row on the Lectures tab, playing from there. */
 export function momentHref(courseId: string) {
@@ -68,7 +81,9 @@ export function CourseView({
   /** A lecture to open playing on the Lectures tab, and from which second. */
   play?: { code: string; start: number } | null;
 }) {
-  const open: TabId = TABS.some((item) => item.id === tab) ? (tab as TabId) : 'plan';
+  const concepts = isConceptCourse(digest);
+  const tabs = concepts ? CONCEPT_TABS : TABS;
+  const open: TabId = tabs.some((item) => item.id === tab) ? (tab as TabId) : tabs[0].id;
   const { runtimeMinutes = 0, videos = course.lectures.length } = course.totals;
   const text = (source: string) => linkMoments(source, course.lectures, momentHref(course.id));
   const plan = hasPlan(digest) ? digest.plan : null;
@@ -86,16 +101,22 @@ export function CourseView({
         })}
         title={course.title}
         description={
-          plan
-            ? `${hours(runtimeMinutes)} of lectures across ${videos} videos, cut to about ${hours(planMinutes)} of lessons`
-            : `${videos} videos, ${hours(runtimeMinutes)}`
+          concepts && plan
+            ? conceptLine(plan, course.totals.glanceMinutes ?? 0, planMinutes)
+            : plan
+              ? `${hours(runtimeMinutes)} of lectures across ${videos} videos, cut to about ${hours(planMinutes)} of lessons`
+              : `${videos} videos, ${hours(runtimeMinutes)}`
         }
       />
-      <Tabs tabs={TABS} label="Course" compact />
+      <Tabs tabs={tabs} label="Course" compact />
+
+      {open === 'glance' && plan && (
+        <GlanceTab course={course} plan={plan} text={text} maths={maths} />
+      )}
 
       {open === 'plan' &&
         (plan ? (
-          <PlanTab course={course} plan={plan} text={text} maths={maths} />
+          <PlanTab course={course} plan={plan} text={text} maths={maths} concepts={concepts} />
         ) : (
           <Card padding="dense">
             <p className="text-ui text-ink [overflow-wrap:anywhere]">
@@ -127,7 +148,11 @@ export function CourseView({
         <LecturesTab course={course} digest={digest} text={text} play={play} maths={maths} />
       )}
 
-      <CardSection title="About this digest" fold="learn.course.about" defaultOpen={false}>
+      <CardSection
+        title={concepts ? 'About this course' : 'About this digest'}
+        fold="learn.course.about"
+        defaultOpen={false}
+      >
         <div className="space-y-3">
           <p className="text-ui text-ink [overflow-wrap:anywhere]">{digest.madeFor}</p>
           <CourseMarkdown
@@ -143,6 +168,12 @@ export function CourseView({
 
 type Text = (source: string) => string;
 
+/** The header line of a concept course: its size and the two ways to read it. */
+function conceptLine(plan: Plan, glanceMinutes: number, fullMinutes: number): string {
+  const concepts = placedSteps(plan).length;
+  return `${plan.stages.length} topics, ${concepts} concepts · about ${glanceMinutes} min at a glance, ${hours(fullMinutes)} in full`;
+}
+
 /**
  * The plan: a line on how the course is laid out, then the map
  * (plan-map.tsx). The map is given only what it draws, a stage's steps by
@@ -153,11 +184,13 @@ function PlanTab({
   plan,
   text,
   maths,
+  concepts,
 }: {
   course: Course;
   plan: Plan;
   text: Text;
   maths: boolean;
+  concepts: boolean;
 }) {
   const done = new Set(course.progress.lessons);
   const steps = placedSteps(plan);
@@ -198,7 +231,7 @@ function PlanTab({
       {taken > 0 && (
         <p className="tabular text-small text-ink-muted">
           {next
-            ? `${taken} of ${steps.length} steps done across the whole course`
+            ? `${taken} of ${steps.length} ${concepts ? 'concepts' : 'steps'} done across the whole course`
             : 'Every step of the course is done.'}
         </p>
       )}
@@ -311,7 +344,9 @@ function LectureRow({
           <span className="tabular block text-small text-ink-muted [overflow-wrap:anywhere]">
             {clock(lecture.durationSeconds)}
             {lecture.speaker ? ` · ${lecture.speaker}` : ''}
-            {postedLabel(lecture.publishedOn) ? ` · posted ${postedLabel(lecture.publishedOn)}` : ''}
+            {postedLabel(lecture.publishedOn)
+              ? ` · posted ${postedLabel(lecture.publishedOn)}`
+              : ''}
           </span>
         </span>
         {row && <Chip tone={RATING_TONE[row.rating]}>{RATING_LABEL[row.rating]}</Chip>}
