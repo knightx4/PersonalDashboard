@@ -383,7 +383,7 @@ function NumberView({
         autoComplete="off"
         aria-label="Your answer"
         placeholder={part.unit === '%' ? 'e.g. 21' : 'e.g. 12,400'}
-        className="tabular"
+        className="tabular max-sm:h-11"
         value={typed}
         disabled={locked}
         onChange={(event) => onChange({ kind: 'number', typed: event.target.value })}

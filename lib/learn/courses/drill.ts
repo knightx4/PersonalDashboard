@@ -296,11 +296,8 @@ export function emptyResponse(part: DrillPart): PartResponse {
 
 /** A figure as the page shows it in an answer: "$12,400", "21%", "-1,200". */
 export function showFigure(value: number, unit: NumberUnit | null): string {
-  const digits = Number.isInteger(value) ? 0 : 2;
-  const body = Math.abs(value).toLocaleString('en-US', {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  });
+  const [whole, cents] = Math.abs(value).toFixed(Number.isInteger(value) ? 0 : 2).split('.');
+  const body = whole.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (cents ? `.${cents}` : '');
   const sign = value < 0 ? '-' : '';
   if (unit === '$') return `${sign}$${body}`;
   if (unit === '%') return `${sign}${body}%`;
