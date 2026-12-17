@@ -1,10 +1,10 @@
 import Link from '@/components/ui/link';
 import { Card } from '@/components/ui/card';
-import { gistOf, type Plan } from '@/lib/learn/courses/digest';
+import { gistOf, LAYER_LABEL, type Plan } from '@/lib/learn/courses/digest';
 import type { Course } from '@/lib/learn/courses/store';
 import { cn } from '@/lib/cn';
 import { CourseMarkdown } from './course-markdown';
-import { courseSegments, topicStarts } from '@/lib/learn/courses/speech';
+import { courseSegments } from '@/lib/learn/courses/speech';
 import { ListenBar, ListenFrom } from './listen-bar';
 import { WarmupCheck } from './warmup-check';
 
@@ -28,7 +28,6 @@ export function GlanceTab({
   maths: boolean;
 }) {
   const done = new Set(course.progress.lessons);
-  const starts = topicStarts(plan);
   const href = (key: string) => `/learn/courses/${course.id}/l/${encodeURIComponent(key)}`;
 
   return (
@@ -40,7 +39,12 @@ export function GlanceTab({
           className="vault-prose prose-compact"
         />
       )}
-      <ListenBar segments={courseSegments(plan)} title="Listen to the overview" />
+      <ListenBar
+        segments={courseSegments(plan)}
+        full={courseSegments(plan, 'full', LAYER_LABEL)}
+        title="Listen"
+        course={course.title}
+      />
       <Card padding="none">
         <ol className="divide-y divide-border">
           {plan.stages.map((stage, index) => {
@@ -53,7 +57,7 @@ export function GlanceTab({
                       <span className="tabular text-ink-muted">{index + 1}. </span>
                       {stage.title}
                     </h2>
-                    <ListenFrom segment={starts[index]} label={stage.title} />
+                    <ListenFrom topic={index} label={stage.title} />
                   </div>
                   <CourseMarkdown
                     maths={maths}

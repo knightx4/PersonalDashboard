@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Plan, Step } from './digest';
 import {
+  audioName,
   bestVoice,
   conceptSegments,
   courseSegments,
@@ -86,7 +87,20 @@ describe('segments', () => {
       'C corp',
     ]);
     expect(segments[1].text).toBe('Book and tax. They differ.');
-    expect(topicStarts(plan)).toEqual([0, 2]);
+    expect(topicStarts(segments)).toEqual([0, 2]);
+  });
+
+  it('reads every concept in full when asked, and the topics still start right', () => {
+    const segments = courseSegments(plan, 'full', { gist: 'The gist', how: 'How it works' });
+    expect(segments.map((segment) => segment.label)).toEqual([
+      'Topic 1: How tax works',
+      'Book and tax: The gist',
+      'Book and tax: How it works',
+      'Topic 2: Entity',
+      'C corp: The gist',
+    ]);
+    expect(segments[2].text).toBe('How it works. Detail.');
+    expect(topicStarts(segments)).toEqual([0, 3]);
   });
 
   it('reads a concept layer by layer, naming each', () => {
@@ -111,5 +125,13 @@ describe('bestVoice', () => {
     ];
     expect(bestVoice(voices)?.name).toBe('Ava (Premium)');
     expect(bestVoice(voices.slice(0, 2))?.name).toBe('Samantha');
+  });
+});
+
+describe('audioName', () => {
+  it('names a recording by its exact words', () => {
+    expect(audioName('Topic 1. Tax.')).toBe(audioName('Topic 1. Tax.'));
+    expect(audioName('Topic 1. Tax.')).not.toBe(audioName('Topic 1. Tax!'));
+    expect(audioName('Topic 1. Tax.')).toMatch(/^[0-9a-z]+$/);
   });
 });
