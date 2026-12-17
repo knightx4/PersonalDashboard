@@ -591,6 +591,39 @@ describe('concept courses', () => {
     expect(problems).toMatch(/warm-up skips 4/);
   });
 
+  it('keeps a map of the subject and refuses one that names what is not there', () => {
+    const stage = {
+      key: 'A',
+      short: 'Start',
+      title: 'Start',
+      about: 'The start.',
+      after: [],
+      steps: [concept('One', [gist]), concept('Two', [gist])],
+    };
+    const map = {
+      title: 'Where it lands on the return',
+      places: [
+        { id: 'books', label: 'The books', note: 'Book profit.', row: 0 },
+        { id: 'tax', label: 'Tax', note: '21 percent.', row: 1 },
+      ],
+      concepts: { 'A.1': ['books'], 'A.2': ['books', 'tax'] },
+    };
+    const kept = checkDigest({ ...course([stage]), map }, []);
+    expect(kept.ok).toBe(true);
+    if (!kept.ok) return;
+    expect(kept.digest.map?.concepts['A.2']).toEqual(['books', 'tax']);
+
+    const wrong = checkDigest(
+      { ...course([stage]), map: { ...map, concepts: { 'A.3': ['books'], 'A.1': ['nowhere'] } } },
+      [],
+    );
+    expect(wrong.ok).toBe(false);
+    if (wrong.ok) return;
+    const problems = wrong.problems.join('\n');
+    expect(problems).toMatch(/names concept A.3/);
+    expect(problems).toMatch(/puts A.1 at nowhere/);
+  });
+
   it('refuses layers in a course cut from lectures', () => {
     const stage = {
       key: 'A',
