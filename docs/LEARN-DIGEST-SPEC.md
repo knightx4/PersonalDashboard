@@ -299,20 +299,37 @@ drawn by the same code, with these differences:
 ### Listening
 
 The owner wants to learn while cleaning, doing dishes or walking (16
-December 2026), so a concept course can be listened to. "Listen to the
-overview" on the At a glance tab reads every topic's `about` and every gist
-in order, to the end, with no press between them; each topic has its own
-Listen button that starts there. A concept's page reads its gist and its
-word layers, naming each as it starts. Tables and drawings are left out,
-since the worked numbers need a screen.
+December 2026), so a concept course can be listened to. On the At a glance
+tab, Listen reads every topic's `about` and then either every gist (the
+overview) or every concept in full, in order, to the end, with no press
+between them; each topic has its own Listen button that starts there. A
+concept's page reads its gist and its word layers, naming each as it
+starts. Tables, drawings and the check questions are left out, since the
+worked numbers need a screen.
 
-The device's own voice reads it (the Web Speech API), so nothing is made or
-paid for. The page picks a voice the device marks Premium or Enhanced when
-there is one, and the person can choose another; the voice and the speed
-are kept in the browser. While it plays the page asks the device to keep
-the screen on, because a phone that locks stops a page's speech.
-`lib/learn/courses/speech.ts` turns the markdown into sentences;
-`listen-bar.tsx` plays them.
+Each segment can have a recording, made ahead of time by Kokoro, a free
+open-source voice model, in the voice the owner picked (Heart). A recording
+is kept in `public/learn-audio` under a hash of the segment's exact words
+(`audioName`), and `lib/learn/courses/audio-files.ts` lists the ones there.
+A recording plays as a sound file, so it keeps playing with the phone
+locked and the lock screen and headphones can pause and skip it. A segment
+whose words have changed since it was recorded no longer matches, and the
+device's own voice (the Web Speech API) reads it instead. To record a
+course, or re-record what changed:
+
+```sh
+npx tsx scripts/learn-audio.ts texts <digest.json> > texts.json
+python3 scripts/learn-audio.py texts.json   # setup in the script's header
+npx tsx scripts/learn-audio.ts manifest
+```
+
+The person can also pick one of the device's voices; the page then offers
+one marked Premium or Enhanced first. Safari and every iPhone browser hide
+downloaded voices from pages, which is why the recordings exist. The voice
+and the speed are kept in the browser. While the device's voice reads, the
+page asks the device to keep the screen on, because a phone that locks
+stops a page's speech. `lib/learn/courses/speech.ts` turns the markdown
+into sentences; `listen-bar.tsx` plays them.
 
 The owner chose these from a longer list of learning-science ideas (the doc
 "Learn courses: a concept-first plan"). Spaced recall, mixed "which rule

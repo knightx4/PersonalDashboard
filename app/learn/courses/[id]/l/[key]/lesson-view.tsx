@@ -112,7 +112,11 @@ export function LessonView({
         </div>
 
         {unit === 'Concept' && (
-          <ListenBar segments={conceptSegments(step, LAYER_LABEL)} title="Listen to this concept" />
+          <ListenBar
+            segments={conceptSegments(step, LAYER_LABEL)}
+            title="Listen to this concept"
+            course={course.title}
+          />
         )}
 
         {layered(step).map((group) => {

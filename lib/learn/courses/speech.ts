@@ -7,8 +7,31 @@
  */
 import { gistOf, type Plan, type Step } from './digest';
 
-/** One stretch of listening, named for the line the player shows while it plays. */
-export type Segment = { label: string; text: string };
+/**
+ * One stretch of listening, named for the line the player shows while it
+ * plays. A topic's opening segment carries the topic's place, so a topic's own
+ * button can start there.
+ */
+export type Segment = { label: string; text: string; topic?: number };
+
+/**
+ * The file name a segment's recording is kept under: a hash of exactly the
+ * words it says (cyrb53, in base 36). A segment whose words change no longer
+ * matches its old recording, so the player falls back to the device's voice
+ * until it is recorded again rather than playing words the page no longer has.
+ */
+export function audioName(text: string): string {
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
 
 /**
  * Markdown as words to be said. Tables and drawings do not survive being read
@@ -87,28 +110,39 @@ function gistText(step: Step): string {
     .join(' ');
 }
 
-/** The overview pass, spoken: every topic and what it is about, then each concept's gist. */
-export function courseSegments(plan: Plan): Segment[] {
+/**
+ * The course, spoken topic by topic: each topic and what it is about, then
+ * either each concept's gist (the overview pass) or each concept in full, as
+ * its own page reads it (`conceptSegments`).
+ */
+export function courseSegments(
+  plan: Plan,
+  depth: 'gists' | 'full' = 'gists',
+  labels: Record<string, string> = {},
+): Segment[] {
   return plan.stages.flatMap((stage, index) => [
     {
       label: `Topic ${index + 1}: ${stage.title}`,
       text: `Topic ${index + 1}. ${speakable(stage.title)} ${speakable(stage.about)}`,
+      topic: index,
     },
-    ...stage.steps.map((step) => ({
-      label: step.title,
-      text: `${speakable(step.title)} ${gistText(step)}`,
-    })),
+    ...stage.steps.flatMap((step) =>
+      depth === 'gists'
+        ? [{ label: step.title, text: `${speakable(step.title)} ${gistText(step)}` }]
+        : conceptSegments(step, labels).map((segment) => ({
+            ...segment,
+            label: `${step.title}: ${segment.label}`,
+          })),
+    ),
   ]);
 }
 
-/** Where each topic starts in `courseSegments`, so a topic's own button can start there. */
-export function topicStarts(plan: Plan): number[] {
+/** Where each topic starts in a run of `courseSegments`, so a topic's own button can start there. */
+export function topicStarts(segments: Segment[]): number[] {
   const starts: number[] = [];
-  let at = 0;
-  for (const stage of plan.stages) {
-    starts.push(at);
-    at += 1 + stage.steps.length;
-  }
+  segments.forEach((segment, at) => {
+    if (segment.topic !== undefined) starts[segment.topic] = at;
+  });
   return starts;
 }
 
