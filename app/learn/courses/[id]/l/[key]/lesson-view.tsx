@@ -26,7 +26,8 @@ import { ReaderFigure } from '../../../../read/figure';
 import { CourseMarkdown } from '../../course-markdown';
 import { momentHref } from '../../course-view';
 import { conceptSegments } from '@/lib/learn/courses/speech';
-import { ListenBar } from '../../listen-bar';
+import { ListenBar, ListenSection } from '../../listen-bar';
+import { ConceptVisual } from './concept-visual';
 import { DrillPlay, type DrillText } from './drill-play';
 import { StepFoot, type Onward } from './step-foot';
 import { WhereMap } from './where-map';
@@ -60,6 +61,11 @@ export function LessonView({
   // The first clip is ready to play; the rest load when pressed, so a step with several stays light.
   const firstClip = step.blocks.findIndex((block) => block.type === 'clip');
   const minutes = (item: Stage) => item.steps.reduce((sum, each) => sum + each.minutes, 0);
+  const map = unit === 'Concept' ? (course.digest?.map ?? null) : null;
+  // What the player plays, a part per layer, so each layer's own button can play its part alone.
+  const spoken = unit === 'Concept' ? conceptSegments(step, LAYER_LABEL) : [];
+  const partOf = (layer: keyof typeof LAYER_LABEL) =>
+    spoken.findIndex((segment) => segment.label === LAYER_LABEL[layer]);
 
   const onward: { kind: 'step' | 'stages'; to: Onward[] } = next.step
     ? {
@@ -79,99 +85,127 @@ export function LessonView({
   return (
     <PageColumn>
       {/* One readable measure, so the words, the players and the drawings share their edges. */}
-      <div className="max-w-prose space-y-5">
-        <PageHeader
-          subject={sectionSubject(
-            '/learn/courses',
-            'Courses',
-            { label: course.title, href: mapHref },
-            { label: step.title, href: stepHref(step.key) },
-          )}
-          title={step.title}
-          description={step.gain ?? undefined}
-        />
-
-        <div className="space-y-1.5">
-          <ol
-            className="flex gap-1"
-            aria-label={`${unit} ${at + 1} of ${stage.steps.length} in ${shortName(stage)}`}
-          >
-            {stage.steps.map((item, index) => (
-              <li
-                key={item.key}
-                className={cn(
-                  'h-1 flex-1 rounded-full',
-                  index === at ? 'bg-ink' : done.has(item.key) ? 'bg-accent' : 'bg-border-strong',
-                )}
-              />
-            ))}
-          </ol>
-          <p className="tabular text-small text-ink-muted [overflow-wrap:anywhere]">
-            {shortName(stage)} · {unit.toLowerCase()} {at + 1} of {stage.steps.length} ·{' '}
-            {step.minutes} min
-          </p>
-        </div>
-
-        {unit === 'Concept' && course.digest?.map && (
-          <WhereMap map={course.digest.map} stepKey={step.key} courseId={course.id} />
-        )}
-
-        {unit === 'Concept' && (
-          <ListenBar
-            segments={conceptSegments(step, LAYER_LABEL)}
-            title="Listen to this concept"
-            course={course.title}
+      {/* A concept course with a map keeps it beside the words on a wide screen. */}
+      <div
+        className={cn(map && 'lg:grid lg:grid-cols-[minmax(0,1fr)_15rem] lg:items-start lg:gap-10')}
+      >
+        <div className="max-w-prose space-y-5">
+          <PageHeader
+            subject={sectionSubject(
+              '/learn/courses',
+              'Courses',
+              { label: course.title, href: mapHref },
+              { label: step.title, href: stepHref(step.key) },
+            )}
+            title={step.title}
+            description={step.gain ?? undefined}
           />
-        )}
 
-        {layered(step).map((group) => {
-          const views = group.blocks.map((block) => {
-            const index = step.blocks.indexOf(block);
-            return (
-              <BlockView
-                key={index}
-                block={block}
-                lectures={byCode}
-                text={text}
-                maths={maths}
-                deferred={index !== firstClip}
-                fold={`learn.course.check.${course.id}.${step.key}.${index}`}
-                drill={{
-                  courseId: course.id,
-                  key: drillKey(step.key, index),
-                  last: course.progress.drills[drillKey(step.key, index)] ?? null,
-                }}
-              />
-            );
-          });
-          // A course cut from lectures has no layers, and the gist is read as it stands.
-          if (group.layer === null || group.layer === 'gist')
-            return (
-              <div key={step.blocks.indexOf(group.blocks[0])} className="space-y-5">
-                {views}
-              </div>
-            );
-          return (
-            <Disclosure
-              key={step.blocks.indexOf(group.blocks[0])}
-              title={LAYER_LABEL[group.layer]}
-              meta={layerMeta(group.blocks)}
-              bodyClassName="mt-3 space-y-5"
+          <div className="space-y-1.5">
+            <ol
+              className="flex gap-1"
+              aria-label={`${unit} ${at + 1} of ${stage.steps.length} in ${shortName(stage)}`}
             >
-              {views}
-            </Disclosure>
-          );
-        })}
+              {stage.steps.map((item, index) => (
+                <li
+                  key={item.key}
+                  className={cn(
+                    'h-1 flex-1 rounded-full',
+                    index === at ? 'bg-ink' : done.has(item.key) ? 'bg-accent' : 'bg-border-strong',
+                  )}
+                />
+              ))}
+            </ol>
+            <p className="tabular text-small text-ink-muted [overflow-wrap:anywhere]">
+              {shortName(stage)} · {unit.toLowerCase()} {at + 1} of {stage.steps.length} ·{' '}
+              {step.minutes} min
+            </p>
+          </div>
 
-        <StepFoot
-          key={step.key}
-          courseId={course.id}
-          stepKey={step.key}
-          done={done.has(step.key)}
-          stageTitle={shortName(stage)}
-          onward={onward}
-          mapHref={mapHref}
-        />
+          {step.visual && <ConceptVisual visual={step.visual} title={step.title} />}
+
+          {map && (
+            <div className="lg:hidden">
+              <WhereMap map={map} stepKey={step.key} compact />
+            </div>
+          )}
+
+          {unit === 'Concept' && (
+            <ListenBar segments={spoken} title="Listen to this concept" course={course.title} />
+          )}
+
+          {layered(step).map((group) => {
+            const views = group.blocks.map((block) => {
+              const index = step.blocks.indexOf(block);
+              return (
+                <BlockView
+                  key={index}
+                  block={block}
+                  lectures={byCode}
+                  text={text}
+                  maths={maths}
+                  deferred={index !== firstClip}
+                  fold={`learn.course.check.${course.id}.${step.key}.${index}`}
+                  drill={{
+                    courseId: course.id,
+                    key: drillKey(step.key, index),
+                    last: course.progress.drills[drillKey(step.key, index)] ?? null,
+                  }}
+                />
+              );
+            });
+            // A course cut from lectures has no layers, and the gist is read as it stands.
+            if (group.layer === null)
+              return (
+                <div key={step.blocks.indexOf(group.blocks[0])} className="space-y-5">
+                  {views}
+                </div>
+              );
+            const part = partOf(group.layer);
+            if (group.layer === 'gist')
+              return (
+                <div key={step.blocks.indexOf(group.blocks[0])} className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-ui font-medium text-ink">{LAYER_LABEL.gist}</h2>
+                    {part >= 0 && <ListenSection segment={part} label={LAYER_LABEL.gist} />}
+                  </div>
+                  <div className="space-y-5">{views}</div>
+                </div>
+              );
+            // Every layer starts open; one the person folds stays a press away.
+            return (
+              <Disclosure
+                key={step.blocks.indexOf(group.blocks[0])}
+                title={LAYER_LABEL[group.layer]}
+                meta={
+                  <span className="flex items-center gap-2">
+                    {layerMeta(group.blocks)}
+                    {part >= 0 && <ListenSection segment={part} label={LAYER_LABEL[group.layer]} />}
+                  </span>
+                }
+                defaultOpen
+                bodyClassName="mt-3 space-y-5"
+              >
+                {views}
+              </Disclosure>
+            );
+          })}
+
+          <StepFoot
+            key={step.key}
+            courseId={course.id}
+            stepKey={step.key}
+            done={done.has(step.key)}
+            stageTitle={shortName(stage)}
+            onward={onward}
+            mapHref={mapHref}
+          />
+        </div>
+        {map && (
+          <aside className="hidden lg:sticky lg:top-6 lg:block">
+            <WhereMap map={map} stepKey={step.key} />
+          </aside>
+        )}
       </div>
     </PageColumn>
   );

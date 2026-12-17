@@ -304,8 +304,13 @@ tab, Listen reads every topic's `about` and then either every gist (the
 overview) or every concept in full, in order, to the end, with no press
 between them; each topic has its own Listen button that starts there. A
 concept's page reads its gist and its word layers, naming each as it
-starts. Tables, drawings and the check questions are left out, since the
-worked numbers need a screen.
+starts, and each layer has its own Listen button that plays that layer
+alone and stops. Tables, drawings and the check questions are left out,
+since the worked numbers need a screen. The player is one card: a round
+play button, what is playing and how long the run takes, the speed, and a
+bar with a stretch per part, sized by its length, that can be pressed to
+play from there. Every layer of a concept starts open (17 December 2026);
+the owner found a page of folded layers hard to read.
 
 Each segment can have a recording, made ahead of time by Kokoro, a free
 open-source voice model, in the voice the owner picked (Heart). A recording
@@ -337,9 +342,11 @@ A concept course can carry a `map`: one picture of its subject, so a
 concept's page can show where in the whole that concept sits (asked for on
 17 December 2026). The picture is a few places drawn top to bottom in rows,
 places that share a row side by side, each with a label and a one-line
-note, and the map lists for each concept the places it is about. Near the
-top of every concept's page the picture is drawn with those places lit; it
-starts open, and a fold the person closes stays closed in that browser.
+note, and the map lists for each concept the places it is about. On a
+wide screen the picture sits beside the concept as a small map, kept in
+view as the page scrolls, with those places lit and what each lit place is
+written under it. On a phone it is one flowing line of places above the
+words, so the concept itself is not pushed far down.
 
 The picture belongs to the subject, not to the course's order of topics,
 which the Concepts tab already draws. For Tax Fundamentals it is the flow of
@@ -349,6 +356,18 @@ learn 0204). A concept that does not sit on one step of that flow, such as
 choosing the entity, lights the ground rules, and the capstone lights every
 place. `checkDigest` refuses a map that names a concept the plan lacks or a
 place it does not draw.
+
+### A picture at the top
+
+Each concept can carry a `visual`: a row or two of symbols, each over a
+short label, joined by signs (an arrow, plus, minus, equals, "or", "vs" or
+a question mark), and a caption. It sits under the concept's title so the
+idea shows before the words: cash or accrual with a question mark between
+them, price plus costs less deductions equals adjusted basis. The symbols
+are a fixed set of icons and labels run to 34 characters, so a picture
+stays small and reads the same on every concept
+(`lib/learn/courses/visual.ts`). Tax Fundamentals' 28 pictures are
+migration learn 0205.
 
 The owner chose these from a longer list of learning-science ideas (the doc
 "Learn courses: a concept-first plan"). Spaced recall, mixed "which rule

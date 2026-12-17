@@ -1,22 +1,31 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Pause, Play, SkipForward, Square } from 'lucide-react';
+import { Pause, Play, SkipBack, SkipForward, Square, Volume2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Select } from '@/components/ui/field';
-import { audioName, bestVoice, pieces, topicStarts, type Segment } from '@/lib/learn/courses/speech';
+import { Segmented } from '@/components/ui/segmented';
+import { cn } from '@/lib/cn';
 import { RECORDED, RECORDED_VOICE } from '@/lib/learn/courses/audio-files';
+import {
+  audioName,
+  bestVoice,
+  pieces,
+  topicStarts,
+  type Segment,
+} from '@/lib/learn/courses/speech';
 
 /**
  * Listening to a concept course (docs/LEARN-DIGEST-SPEC.md, "Listening"),
- * for when the person is doing something else. The segments play one after
- * another until the end, with no press between them. A segment recorded ahead
- * of time (public/learn-audio, scripts/learn-audio.ts) plays as a sound file,
- * which keeps going with the phone locked and shows on the lock screen like a
- * podcast; any other segment, or every segment when the person picks one of
- * the device's voices, is read by the device itself. A topic's own button
- * elsewhere on the page starts the same player at that topic
+ * for when the person is doing something else. The player runs the segments
+ * one after another to the end with no press between them; a section's own
+ * Listen button (`ListenSection`) plays that one segment and stops. A segment
+ * recorded ahead of time (public/learn-audio, scripts/learn-audio.ts) plays
+ * as a sound file, which keeps going with the phone locked and shows on the
+ * lock screen like a podcast; any other segment, or every segment when the
+ * person picks one of the device's voices, is read by the device itself. A
+ * topic's own button elsewhere on the page starts the run at that topic
  * (`startListening`).
  *
  * The voice and speed are kept in this browser. While the device's voice
@@ -28,9 +37,12 @@ const VOICE_KEY = 'learn.listen.voice';
 const RATE_KEY = 'learn.listen.rate';
 const RATES = [1, 1.15, 1.3, 1.5] as const;
 const START_EVENT = 'learn-listen-start';
+const ONE_EVENT = 'learn-listen-one';
 /** The voice setting that means the recordings, where a segment has one. */
 const RECORDED_CHOICE = 'recorded';
 const noop = () => () => undefined;
+/** About how fast the device's voice reads, for a segment with no recording to time. */
+const SECONDS_PER_CHAR = 1 / 15;
 
 /** Start the page's player at a topic, from a button outside it. */
 export function startListening(topic: number) {
@@ -66,6 +78,12 @@ function remember(key: string, value: string) {
   window.dispatchEvent(new Event(SAVED_EVENT));
 }
 
+function minutesLabel(seconds: number): string {
+  return seconds < 90
+    ? `${Math.max(1, Math.round(seconds / 60))} min`
+    : `${Math.round(seconds / 60)} min`;
+}
+
 export function ListenBar({
   segments: gists,
   full,
@@ -88,6 +106,16 @@ export function ListenBar({
         return RECORDED.has(name) ? name : null;
       }),
     [segments],
+  );
+  // How long each segment runs: its recording's length, or a guess from its words.
+  const lengths = useMemo(
+    () =>
+      segments.map(
+        (segment, at) =>
+          (names[at] && RECORDED.get(names[at]!)) ||
+          Math.max(3, segment.text.length * SECONDS_PER_CHAR),
+      ),
+    [segments, names],
   );
   const recorded = names.some(Boolean);
   const speaks = useSyncExternalStore(
@@ -113,10 +141,12 @@ export function ListenBar({
   const rate = (RATES as readonly number[]).includes(savedRate) ? savedRate : 1;
   const [at, setAt] = useState<number | null>(null);
   const [paused, setPaused] = useState(false);
+  // How far through the segment playing, from 0 to 1, for its stretch of the bar.
+  const [through, setThrough] = useState(0);
   // Each start or stop is a new run; an utterance from an older run that ends late is ignored.
   const run = useRef(0);
   const wake = useRef<WakeLock | null>(null);
-  const playRef = useRef<(from: number) => void>(() => undefined);
+  const playRef = useRef<(from: number, only?: boolean) => void>(() => undefined);
   const audio = useRef<HTMLAudioElement | null>(null);
   // Whether the segment playing is a recording, for pause and the lock screen.
   const fromFile = useRef(false);
@@ -149,24 +179,29 @@ export function ListenBar({
     atRef.current = null;
     setAt(null);
     setPaused(false);
+    setThrough(0);
     void keepAwake(false);
     if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'none';
   }, [keepAwake]);
 
   const play = useCallback(
-    (from: number) => {
-      if (from >= segments.length) return stop();
+    (from: number, only = false) => {
+      if (from < 0 || from >= segments.length) return stop();
       const mine = ++run.current;
       window.speechSynthesis?.cancel();
       audio.current?.pause();
       atRef.current = from;
       setAt(from);
       setPaused(false);
+      setThrough(0);
       const name = localStorage.getItem(VOICE_KEY);
       const saved = Number(localStorage.getItem(RATE_KEY));
       const speed = (RATES as readonly number[]).includes(saved) ? saved : 1;
+      // A section played on its own stops at its end; a run goes on to the next.
       const next = () => {
-        if (run.current === mine) playRef.current(from + 1);
+        if (run.current !== mine) return;
+        if (only) stop();
+        else playRef.current(from + 1);
       };
       if ('mediaSession' in navigator && 'MediaMetadata' in window) {
         navigator.mediaSession.metadata = new MediaMetadata({
@@ -195,6 +230,10 @@ export function ListenBar({
         player.onplay = () => {
           if (run.current === mine) setPaused(false);
         };
+        player.ontimeupdate = () => {
+          if (run.current === mine && player.duration > 0)
+            setThrough(player.currentTime / player.duration);
+        };
         void player.play().catch(() => undefined);
         return;
       }
@@ -205,6 +244,7 @@ export function ListenBar({
       void keepAwake(true);
       const voice = voiceCache.find((item) => item.name === name) ?? bestVoice(voiceCache);
       const parts = pieces(segments[from].text);
+      const count = parts.length;
       parts.forEach((part, index) => {
         const utterance = new SpeechSynthesisUtterance(part);
         if (voice) {
@@ -212,6 +252,9 @@ export function ListenBar({
           utterance.lang = voice.lang;
         }
         utterance.rate = speed;
+        utterance.onstart = () => {
+          if (run.current === mine) setThrough(index / count);
+        };
         if (index === parts.length - 1) utterance.onend = next;
         // A piece the device cannot say moves on rather than stopping the run.
         utterance.onerror = (event) => {
@@ -250,7 +293,10 @@ export function ListenBar({
       ['play', () => toggle(true)],
       ['pause', () => toggle(false)],
       ['nexttrack', () => atRef.current !== null && playRef.current(atRef.current + 1)],
-      ['previoustrack', () => atRef.current !== null && playRef.current(Math.max(0, atRef.current - 1))],
+      [
+        'previoustrack',
+        () => atRef.current !== null && playRef.current(Math.max(0, atRef.current - 1)),
+      ],
       ['stop', stop],
     ];
     for (const [action, handler] of handlers) {
@@ -276,8 +322,16 @@ export function ListenBar({
       const topic = Number((event as CustomEvent<number>).detail) || 0;
       play(topicStarts(segments)[topic] ?? 0);
     };
+    const one = (event: Event) => {
+      const segment = Number((event as CustomEvent<number>).detail);
+      if (Number.isInteger(segment)) play(segment, true);
+    };
     window.addEventListener(START_EVENT, start);
-    return () => window.removeEventListener(START_EVENT, start);
+    window.addEventListener(ONE_EVENT, one);
+    return () => {
+      window.removeEventListener(START_EVENT, start);
+      window.removeEventListener(ONE_EVENT, one);
+    };
   }, [play, segments]);
 
   // The screen lock is let go when the page is hidden; take it again on return.
@@ -292,8 +346,8 @@ export function ListenBar({
 
   if ((!speaks && !recorded) || segments.length === 0) return null;
 
-  const pickVoice = (name: string) => {
-    remember(VOICE_KEY, name);
+  const pickVoice = (choice: string) => {
+    remember(VOICE_KEY, choice);
     // The new voice takes over from the start of the segment playing.
     if (at !== null) play(at);
   };
@@ -311,77 +365,133 @@ export function ListenBar({
   const chosen = voices.find((voice) => voice.name === voiceName) ?? bestVoice(voices);
   const useRecorded = recorded && (voiceName === null || voiceName === RECORDED_CHOICE);
   const choices = (recorded ? 1 : 0) + voices.length;
+  const total = lengths.reduce((sum, seconds) => sum + seconds, 0) / rate;
+  const voiceLabel = useRecorded ? RECORDED_VOICE : (chosen?.name ?? 'Device voice');
+  const playing = at !== null;
 
   return (
-    <div className="space-y-2 border-l-2 border-border-strong pl-4">
-      {at === null ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="secondary" size="sm" onClick={() => play(0)}>
-            <Play aria-hidden strokeWidth={1.75} className="size-3.5" />
-            {title}
-          </Button>
-          {full && (
-            <Select
-              value={depth}
-              onChange={(event) => setDepth(event.target.value as 'gists' | 'full')}
-              aria-label="How much to read"
-              className="w-auto"
-            >
-              <option value="gists">The gists</option>
-              <option value="full">Every concept in full</option>
-            </Select>
+    <Card
+      padding="dense"
+      // Kept in view while it plays, so a section's or a topic's button far down the page still shows it.
+      className={cn('space-y-3', playing && 'sticky bottom-3 z-over-link')}
+    >
+      <div className="flex items-center gap-3">
+        <Button
+          variant="primary"
+          size="lg"
+          className="w-9 shrink-0 rounded-full px-0"
+          onClick={() => (playing ? toggle() : play(0))}
+          aria-label={!playing ? title : paused ? 'Resume' : 'Pause'}
+        >
+          {playing && !paused ? (
+            <Pause aria-hidden strokeWidth={1.75} className="size-4" />
+          ) : (
+            <Play aria-hidden strokeWidth={1.75} className="size-4 translate-x-px" />
           )}
-          <span className="text-small text-ink-muted">
-            {useRecorded ? 'Keeps playing with the screen locked' : 'Reads aloud, hands-free'}
-          </span>
-        </div>
-      ) : (
-        // Kept in view while it plays, so a topic's button far down the page still shows its player.
-        <Card padding="dense" className="sticky bottom-3 z-over-link space-y-2">
-          <p className="text-small text-ink-muted [overflow-wrap:anywhere]" aria-live="polite">
-            {paused ? 'Paused' : 'Playing'} · {at + 1} of {segments.length} · {segments[at].label}
+        </Button>
+        <div className="min-w-0 flex-1" aria-live="polite">
+          <p className="truncate text-ui font-medium text-ink">
+            {playing ? segments[at].label : title}
           </p>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button variant="secondary" size="sm" onClick={() => toggle()}>
-              {paused ? (
-                <Play aria-hidden strokeWidth={1.75} className="size-3.5" />
-              ) : (
-                <Pause aria-hidden strokeWidth={1.75} className="size-3.5" />
-              )}
-              {paused ? 'Resume' : 'Pause'}
+          <p className="tabular truncate text-small text-ink-muted">
+            {playing
+              ? `${paused ? 'Paused' : 'Playing'} · ${at + 1} of ${segments.length}`
+              : `${segments.length} ${segments.length === 1 ? 'part' : 'parts'} · ${minutesLabel(total)} · ${voiceLabel}`}
+          </p>
+        </div>
+        {playing && (
+          <div className="flex shrink-0 items-center">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="px-1.5"
+              onClick={() => play(Math.max(0, at - 1))}
+              aria-label="Previous part"
+            >
+              <SkipBack aria-hidden strokeWidth={1.75} className="size-4" />
             </Button>
-            <Button variant="secondary" size="sm" onClick={() => play(at + 1)}>
-              <SkipForward aria-hidden strokeWidth={1.75} className="size-3.5" />
-              Next
+            <Button
+              variant="ghost"
+              size="sm"
+              className="px-1.5"
+              onClick={() => play(at + 1)}
+              aria-label="Next part"
+            >
+              <SkipForward aria-hidden strokeWidth={1.75} className="size-4" />
             </Button>
-            <Button variant="ghost" size="sm" onClick={stop}>
+            <Button variant="ghost" size="sm" className="px-1.5" onClick={stop} aria-label="Stop">
               <Square aria-hidden strokeWidth={1.75} className="size-3.5" />
-              Stop
-            </Button>
-            <Button variant="ghost" size="sm" onClick={nextRate} aria-label="Reading speed">
-              {rate}×
             </Button>
           </div>
-        </Card>
+        )}
+        <Button
+          variant="secondary"
+          size="sm"
+          className="tabular shrink-0 rounded-full px-2"
+          onClick={nextRate}
+          aria-label={`Speed ${rate} times; press for the next speed`}
+        >
+          {rate}×
+        </Button>
+      </div>
+
+      {/* The run as one bar, a stretch per part sized by how long it takes; press one to play from there. */}
+      <ol className="flex gap-1" aria-label="Parts">
+        {segments.map((segment, index) => (
+          <li key={index} className="min-w-1" style={{ flexGrow: lengths[index] }}>
+            <button
+              type="button"
+              onClick={() => play(index)}
+              aria-label={`Play from ${segment.label}`}
+              title={segment.label}
+              className="group block w-full cursor-pointer py-1.5"
+            >
+              <span className="relative block h-1 overflow-hidden rounded-full bg-border-strong group-hover:bg-ink-muted">
+                <span
+                  className="absolute inset-y-0 left-0 rounded-full bg-accent"
+                  style={{
+                    width: `${!playing ? 0 : index < at ? 100 : index === at ? through * 100 : 0}%`,
+                  }}
+                />
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+
+      {!playing && (full || choices > 1) && (
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+          {full && (
+            <Segmented
+              label="How much to play"
+              value={depth}
+              onChange={setDepth}
+              options={[
+                { value: 'gists', label: 'The gists' },
+                { value: 'full', label: 'Every concept in full' },
+              ]}
+            />
+          )}
+          {choices > 1 && (
+            <label className="flex items-center gap-2 text-small text-ink-muted">
+              Voice
+              <Select
+                value={useRecorded ? RECORDED_CHOICE : (chosen?.name ?? '')}
+                onChange={(event) => pickVoice(event.target.value)}
+                className="w-auto max-w-56"
+              >
+                {recorded && <option value={RECORDED_CHOICE}>{RECORDED_VOICE} (recorded)</option>}
+                {voices.map((voice) => (
+                  <option key={voice.name} value={voice.name}>
+                    {voice.name} ({voice.lang})
+                  </option>
+                ))}
+              </Select>
+            </label>
+          )}
+        </div>
       )}
-      {choices > 1 && (
-        <label className="flex flex-wrap items-center gap-2 text-small text-ink-muted">
-          Voice
-          <Select
-            value={useRecorded ? RECORDED_CHOICE : (chosen?.name ?? '')}
-            onChange={(event) => pickVoice(event.target.value)}
-            className="w-auto max-w-64"
-          >
-            {recorded && <option value={RECORDED_CHOICE}>{RECORDED_VOICE} (recorded)</option>}
-            {voices.map((voice) => (
-              <option key={voice.name} value={voice.name}>
-                {voice.name} ({voice.lang})
-              </option>
-            ))}
-          </Select>
-        </label>
-      )}
-    </div>
+    </Card>
   );
 }
 
@@ -395,6 +505,29 @@ export function ListenFrom({ topic, label }: { topic: number; label: string }) {
       aria-label={`Listen from ${label}`}
     >
       <Play aria-hidden strokeWidth={1.75} className="size-3" />
+      Listen
+    </Button>
+  );
+}
+
+/**
+ * A section's own button: plays that one part through the page's player and
+ * stops. It may sit inside a fold's summary line, so it keeps the press from
+ * opening or closing the fold.
+ */
+export function ListenSection({ segment, label }: { segment: number; label: string }) {
+  return (
+    <Button
+      variant="ghost"
+      size="xs"
+      onClick={(event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        window.dispatchEvent(new CustomEvent(ONE_EVENT, { detail: segment }));
+      }}
+      aria-label={`Listen to ${label}`}
+    >
+      <Volume2 aria-hidden strokeWidth={1.75} className="size-3.5" />
       Listen
     </Button>
   );

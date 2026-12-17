@@ -408,6 +408,7 @@ import {
 import {
   CourseDigestBuildingPreview,
   CourseDigestLecturesPreview,
+  CourseConceptLessonPreview,
   CourseDigestLessonBranchPreview,
   CourseDigestLessonDrillPreview,
   CourseDigestLessonPreview,
@@ -8278,6 +8279,15 @@ export const SURFACES: readonly Surface[] = [
     module: 'learn',
     width: 'page',
     render: () => <CourseDigestLessonPreview />,
+  },
+  {
+    /* A concept of a concept course: its picture, the Listen player, every
+     * layer open with its own Listen, and the map of the subject beside it. */
+    id: 'learn-concept-lesson',
+    label: 'Courses · A concept, with its picture and map',
+    module: 'learn',
+    width: 'page',
+    render: () => <CourseConceptLessonPreview />,
   },
   {
     /* The last step of a stage: the foot offers the branches that follow. */

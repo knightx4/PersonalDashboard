@@ -16,6 +16,7 @@
  * from the lecture's stored video id (rule D2), and a token naming a lecture
  * the course lacks, or a time past its end, fails the check.
  */
+import { readVisual, type Visual } from './visual';
 import { svgProblems } from '@/lib/learn/reader/source';
 import { drillWords, readDrill, SECONDS_PER_PART, type Drill } from './drill';
 
@@ -138,6 +139,8 @@ export type Step = {
   /** Watching and reading time, worked out from the blocks. */
   minutes: number;
   blocks: Block[];
+  /** Concept courses only, and optional: the picture at the top of the concept's page. */
+  visual?: Visual;
 };
 
 /**
@@ -519,12 +522,20 @@ export function checkDigest(input: unknown, lectures: readonly Lecture[]): Diges
       const gain = prose(item.gain, `${spot} gain`);
       if (gain.length > 140)
         problems.push(`${spot} gain runs ${gain.length} characters; keep it to 140.`);
+      let visual: Visual | null = null;
+      if (item.visual !== undefined && item.visual !== null) {
+        if (!concepts) problems.push(`${spot} has a picture, which only a concept course carries.`);
+        const read = readVisual(item.visual, spot);
+        problems.push(...read.problems);
+        visual = read.visual;
+      }
       steps.push({
         key: `${key}.${at + 1}`,
         title: prose(item.title, `${spot} title`),
         gain: gain || null,
         minutes,
         blocks,
+        ...(visual ? { visual } : {}),
       });
     });
     if (steps.length === 0) problems.push(`${where} has no steps.`);
