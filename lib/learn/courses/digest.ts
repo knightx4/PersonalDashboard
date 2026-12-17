@@ -168,7 +168,24 @@ export type Plan = {
   stages: Stage[];
 };
 
+/**
+ * A concept course's picture of its subject (docs/LEARN-DIGEST-SPEC.md,
+ * "Where this fits"): a few places, drawn top to bottom in rows (places that
+ * share a row sit side by side), and for each concept the places it is about.
+ * A concept's page draws it with those places lit, so the learner can see
+ * where in the whole the concept sits.
+ */
+export type CourseMap = {
+  title: string;
+  places: MapPlace[];
+  /** A concept's key (`E.3`) to the ids of its places. */
+  concepts: Record<string, string[]>;
+};
+export type MapPlace = { id: string; label: string; note: string; row: number };
+
 export type Digest = {
+  /** Concept courses only, and optional: the subject as one picture. */
+  map?: CourseMap;
   /**
    * `concepts`: a course written from a map of topics and concepts, each
    * concept in layers, with no lecture series behind it. Left out: a course
@@ -617,8 +634,47 @@ export function checkDigest(input: unknown, lectures: readonly Lecture[]): Diges
       },
     ];
   });
+  let map: CourseMap | undefined;
+  if (concepts && isObject(input.map)) {
+    const raw = input.map;
+    const places = list(raw.places).flatMap((place, index): MapPlace[] => {
+      const where = `Map place ${index + 1}`;
+      if (!isObject(place)) {
+        problems.push(`${where} is not an object.`);
+        return [];
+      }
+      const id = text(place.id);
+      const row = typeof place.row === 'number' && Number.isInteger(place.row) ? place.row : -1;
+      if (!id) problems.push(`${where} has no id.`);
+      if (row < 0) problems.push(`${where} needs a row, a whole number from 0.`);
+      return [
+        {
+          id,
+          label: prose(place.label, `${where} label`),
+          note: prose(place.note, `${where} note`),
+          row,
+        },
+      ];
+    });
+    const ids = new Set(places.map((place) => place.id));
+    if (ids.size !== places.length) problems.push('Two map places share an id.');
+    if (places.length < 2) problems.push('The map needs at least two places.');
+    const steps = new Set(stages.flatMap((stage) => stage.steps.map((step) => step.key)));
+    const tagged: Record<string, string[]> = {};
+    for (const [key, value] of Object.entries(isObject(raw.concepts) ? raw.concepts : {})) {
+      if (!steps.has(key))
+        problems.push(`The map names concept ${key}, which the plan does not have.`);
+      const at = list(value).map(text);
+      for (const id of at)
+        if (!ids.has(id)) problems.push(`The map puts ${key} at ${id}, which is not a place.`);
+      tagged[key] = at;
+    }
+    map = { title: prose(raw.title, 'Map title'), places, concepts: tagged };
+  }
+
   const digest: Digest = {
     ...(concepts ? { format: 'concepts' as const } : {}),
+    ...(map ? { map } : {}),
     maths: input.maths === true,
     madeFor: prose(input.madeFor, 'madeFor'),
     intro: prose(input.intro, 'intro'),

@@ -331,6 +331,25 @@ page asks the device to keep the screen on, because a phone that locks
 stops a page's speech. `lib/learn/courses/speech.ts` turns the markdown
 into sentences; `listen-bar.tsx` plays them.
 
+### Where this fits
+
+A concept course can carry a `map`: one picture of its subject, so a
+concept's page can show where in the whole that concept sits (asked for on
+17 December 2026). The picture is a few places drawn top to bottom in rows,
+places that share a row side by side, each with a label and a one-line
+note, and the map lists for each concept the places it is about. Near the
+top of every concept's page the picture is drawn with those places lit; it
+starts open, and a fold the person closes stays closed in that browser.
+
+The picture belongs to the subject, not to the course's order of topics,
+which the Concepts tab already draws. For Tax Fundamentals it is the flow of
+a corporate return: ground rules, the books, book to tax, income and
+deductions, taxable income, the tax, and back to the books (migration
+learn 0204). A concept that does not sit on one step of that flow, such as
+choosing the entity, lights the ground rules, and the capstone lights every
+place. `checkDigest` refuses a map that names a concept the plan lacks or a
+place it does not draw.
+
 The owner chose these from a longer list of learning-science ideas (the doc
 "Learn courses: a concept-first plan"). Spaced recall, mixed "which rule
 applies" questions and find-the-error reviews are the next layer, after the

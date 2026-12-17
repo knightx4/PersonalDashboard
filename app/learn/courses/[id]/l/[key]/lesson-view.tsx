@@ -29,6 +29,7 @@ import { conceptSegments } from '@/lib/learn/courses/speech';
 import { ListenBar } from '../../listen-bar';
 import { DrillPlay, type DrillText } from './drill-play';
 import { StepFoot, type Onward } from './step-foot';
+import { WhereMap } from './where-map';
 
 /**
  * One step of a course's plan (docs/LEARN-DIGEST-SPEC.md, "The plan"). At the
@@ -110,6 +111,10 @@ export function LessonView({
             {step.minutes} min
           </p>
         </div>
+
+        {unit === 'Concept' && course.digest?.map && (
+          <WhereMap map={course.digest.map} stepKey={step.key} courseId={course.id} />
+        )}
 
         {unit === 'Concept' && (
           <ListenBar
