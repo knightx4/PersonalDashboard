@@ -6,11 +6,12 @@ import { LessonView } from '@/app/learn/courses/[id]/l/[key]/lesson-view';
 import { CoursesView } from '@/app/learn/courses/courses-view';
 import { freshSteps } from '@/lib/learn/courses/build';
 import { COURSE_CATALOGUE } from '@/lib/learn/courses/catalogue';
-import type { Digest, Lecture } from '@/lib/learn/courses/digest';
+import { checkDigest, type Digest, type Lecture } from '@/lib/learn/courses/digest';
 import { readDrill } from '@/lib/learn/courses/drill';
 import { afterStep, findStep } from '@/lib/learn/courses/plan';
 import type { Course } from '@/lib/learn/courses/store';
 import fixture from './course-digest-fixture.json';
+import conceptFixture from './concept-course-fixture.json';
 import { DRILL_FIXTURE } from '@/lib/learn/courses/drill-fixture';
 
 /**
@@ -128,8 +129,8 @@ export function CourseDigestLecturesPreview() {
 
 const stepProps = (course: Course, key: string) => ({
   course,
-  placed: findStep(digest.plan, key)!,
-  next: afterStep(digest.plan, key),
+  placed: findStep((course.digest ?? digest).plan, key)!,
+  next: afterStep((course.digest ?? digest).plan, key),
 });
 
 export function CourseDigestLessonPreview() {
@@ -181,4 +182,30 @@ export function CourseDigestLessonDrillPreview() {
       next={afterStep(withDrill.plan, first.key)}
     />
   );
+}
+
+/**
+ * A concept course (docs/LEARN-DIGEST-SPEC.md, "Concept courses"): Tax
+ * Fundamentals as migration learn 0203 wrote it, with its map (learn 0204)
+ * and its pictures (learn 0205), read the way the save reads it. The step is
+ * section 179 and bonus, which lights two places on the map.
+ */
+const CONCEPTS = (() => {
+  const checked = checkDigest(conceptFixture, []);
+  if (!checked.ok) throw new Error(checked.problems.join('\n'));
+  return checked.digest;
+})();
+const CONCEPT_COURSE: Course = {
+  ...READY,
+  id: '00000000-0000-4000-8000-0000000c0003',
+  title: 'Tax Fundamentals: Concept by Concept',
+  provider: 'Dash',
+  catalogueKey: null,
+  digest: CONCEPTS,
+  lectures: [],
+  progress: { clips: [], lessons: ['E.1', 'E.2'], drills: {} },
+};
+
+export function CourseConceptLessonPreview() {
+  return <LessonView {...stepProps(CONCEPT_COURSE, 'E.3')} />;
 }

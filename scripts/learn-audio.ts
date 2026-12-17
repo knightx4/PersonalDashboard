@@ -11,6 +11,7 @@
  * `manifest` lists the ones there so the player knows which segments have a
  * recording and which fall back to the device's voice.
  */
+import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { LAYER_LABEL, type Digest } from '../lib/learn/courses/digest';
 import { audioName, conceptSegments, courseSegments } from '../lib/learn/courses/speech';
@@ -26,7 +27,9 @@ if (command === 'texts' && file) {
   const segments = [
     ...courseSegments(plan, 'gists'),
     ...courseSegments(plan, 'full', LAYER_LABEL),
-    ...plan.stages.flatMap((stage) => stage.steps.flatMap((step) => conceptSegments(step, LAYER_LABEL))),
+    ...plan.stages.flatMap((stage) =>
+      stage.steps.flatMap((step) => conceptSegments(step, LAYER_LABEL)),
+    ),
   ];
   const seen = new Map<string, string>();
   for (const segment of segments) seen.set(audioName(segment.text), segment.text);
@@ -37,17 +40,33 @@ if (command === 'texts' && file) {
     .filter((name) => name.endsWith('.mp3'))
     .map((name) => name.slice(0, -4))
     .sort();
+  // Each recording's length in whole seconds, so the player can show how long a run takes.
+  const seconds = names.map((name) =>
+    Math.round(
+      Number(
+        execFileSync('ffprobe', [
+          '-v',
+          'error',
+          '-show_entries',
+          'format=duration',
+          '-of',
+          'csv=p=0',
+          `${DIR}/${name}.mp3`,
+        ]).toString(),
+      ),
+    ),
+  );
   writeFileSync(
     MANIFEST,
     `/**
  * The segments with a recording in public/learn-audio, by the name
- * \`audioName\` gives their words. Written by \`npx tsx scripts/learn-audio.ts
- * manifest\`; do not edit by hand.
+ * \`audioName\` gives their words, and how many seconds each runs. Written by
+ * \`npx tsx scripts/learn-audio.ts manifest\`; do not edit by hand.
  */
 export const RECORDED_VOICE = 'Heart';
 
-export const RECORDED: ReadonlySet<string> = new Set([
-${names.map((name) => `  '${name}',`).join('\n')}
+export const RECORDED: ReadonlyMap<string, number> = new Map([
+${names.map((name, at) => `  ['${name}', ${seconds[at]}],`).join('\n')}
 ]);
 `,
   );
