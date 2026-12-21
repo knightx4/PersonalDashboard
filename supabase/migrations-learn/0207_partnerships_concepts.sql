@@ -1,6 +1,9 @@
 -- learn 0207: Partnerships, LLCs and S Corporations written concept by concept
 -- (docs/LEARN-DIGEST-SPEC.md, "Concept courses").
 --
+-- #67 merged this file but its run stopped after 0206 on a migration-version
+-- collision; this follow-up applies it with the fix in scripts/apply-migrations.ts.
+--
 -- The third concept course: ten topics, 41 concepts, a capstone and a short
 -- test at the end, with its map and a picture for each concept. Harbor
 -- Analytics LLC, a New York consultancy, runs through it from its first

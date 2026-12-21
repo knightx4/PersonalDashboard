@@ -116,6 +116,10 @@ async function main(): Promise<number> {
     try {
       await api('POST', { query, name });
       console.log(`Applied ${path} as ${name}.`);
+      // The Management API versions each migration by the second it lands, so
+      // two applied within one second collide on schema_migrations_pkey (#67's
+      // run stopped that way). Wait past the second before the next file.
+      if (path !== missing[missing.length - 1]) await new Promise((done) => setTimeout(done, 1100));
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       console.log(`::error title=Migration ${path} failed::${message.replace(/\n/g, ' ')}`);
