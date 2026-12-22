@@ -40,11 +40,28 @@ export type Figure =
   /** Stacks side by side on one scale, each with its amounts under it. */
   | { kind: 'columns'; max: number; columns: { label: string; note?: string; parts: Part[] }[] }
   /** One amount cut into parts, with a row for each under it. */
-  | { kind: 'bar'; max: number; parts: Part[] }
-  /** A run of years, each a share of the whole. */
-  | { kind: 'run'; label: string; from: string; to: string; shares: number[] }
+  | {
+      kind: 'bar';
+      max: number;
+      parts: Part[];
+      /** Dollars unless it says otherwise. */
+      unit?: Unit;
+      /** A line across the bar: a test it passes or fails. */
+      mark?: { at: number; label: string };
+    }
+  /** A run of years or amounts, each a share of the whole; `at` is the one the sliders are on. */
+  | { kind: 'run'; label: string; from: string; to: string; shares: number[]; at?: number }
   /** A share against the line it must stay above or below. */
-  | { kind: 'line'; label: string; share: number; mark: number; markLabel: string; ok: boolean }
+  | {
+      kind: 'line';
+      label: string;
+      share: number;
+      mark: number;
+      markLabel: string;
+      ok: boolean;
+      /** The share the full width stands for; all of it unless it says otherwise. */
+      max?: number;
+    }
   /** Figures in rows; the last is the total when `total` is set. */
   | { kind: 'rows'; rows: { label: string; value: string }[]; total?: boolean };
 

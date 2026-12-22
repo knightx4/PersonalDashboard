@@ -20,6 +20,7 @@ import {
   type Play,
   type Section,
   type Tone,
+  type Unit,
   type Values,
 } from '@/lib/learn/courses/plays/types';
 
@@ -273,7 +274,7 @@ function FigureView({ figure }: { figure: Figure }) {
     return (
       <div className="space-y-3">
         {/* ui-ok: a drawing's height, not a control's */}
-        <div aria-hidden className="flex h-12 overflow-hidden rounded-control bg-sunken">
+        <div aria-hidden className="relative flex h-12 overflow-hidden rounded-control bg-sunken">
           {figure.parts.map((part) => (
             <span
               key={part.label}
@@ -281,8 +282,10 @@ function FigureView({ figure }: { figure: Figure }) {
               style={{ width: length(part.value, figure.max) }}
             />
           ))}
+          {figure.mark && <Mark at={length(figure.mark.at, figure.max)} />}
         </div>
-        <PartRows parts={figure.parts} />
+        {figure.mark && <p className="tabular text-small text-ink-muted">{figure.mark.label}</p>}
+        <PartRows parts={figure.parts} unit={figure.unit ?? 'usd'} />
       </div>
     );
   }
@@ -294,7 +297,13 @@ function FigureView({ figure }: { figure: Figure }) {
         <div aria-hidden className="flex h-28 gap-0.5 border-b border-ink">
           {figure.shares.map((share, index) => (
             <span key={index} className="flex flex-1 flex-col justify-end bg-sunken">
-              <span className="block bg-accent" style={{ height: length(share, 1) }} />
+              <span
+                className={cn(
+                  'block',
+                  figure.at === undefined || figure.at === index ? 'bg-accent' : 'bg-border-strong',
+                )}
+                style={{ height: length(share, 1) }}
+              />
             </span>
           ))}
         </div>
@@ -317,12 +326,9 @@ function FigureView({ figure }: { figure: Figure }) {
         <div aria-hidden className="relative h-12 overflow-hidden rounded-control bg-sunken">
           <span
             className={cn('block h-full', figure.ok ? 'bg-accent' : 'bg-caution-fill')}
-            style={{ width: length(figure.share, 1) }}
+            style={{ width: length(figure.share, figure.max ?? 1) }}
           />
-          <span
-            className="absolute inset-y-0 w-0.5 bg-ink"
-            style={{ left: length(figure.mark, 1) }}
-          />
+          <Mark at={length(figure.mark, figure.max ?? 1)} />
         </div>
         <p className="tabular text-small text-ink-muted">{figure.markLabel}</p>
       </figure>
@@ -344,7 +350,11 @@ function FigureView({ figure }: { figure: Figure }) {
   );
 }
 
-function PartRows({ parts }: { parts: Part[] }) {
+function Mark({ at }: { at: string }) {
+  return <span className="absolute inset-y-0 w-0.5 bg-ink" style={{ left: at }} />;
+}
+
+function PartRows({ parts, unit }: { parts: Part[]; unit: Unit }) {
   return (
     <ValueList>
       {parts.map((part) => (
@@ -358,7 +368,7 @@ function PartRows({ parts }: { parts: Part[] }) {
               {part.label}
             </>
           }
-          value={usd(part.value)}
+          value={show(part.value, unit)}
         />
       ))}
     </ValueList>
