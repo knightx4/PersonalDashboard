@@ -316,6 +316,7 @@ export const SURFACE_ROUTES: Readonly<Record<string, readonly string[]>> = {
   'learn-digest-plan-under-way': ['/learn/courses/[id]'],
   'learn-digest-lectures': ['/learn/courses/[id]'],
   'learn-concept-lesson': ['/learn/courses/[id]/l/[key]'],
+  'learn-concept-plays': ['/learn/courses/[id]/l/[key]'],
   'learn-digest-lesson': ['/learn/courses/[id]/l/[key]'],
   'learn-digest-lesson-branch': ['/learn/courses/[id]/l/[key]'],
   'learn-digest-lesson-drill': ['/learn/courses/[id]/l/[key]'],

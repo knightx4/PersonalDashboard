@@ -17,6 +17,7 @@
  * the course lacks, or a time past its end, fails the check.
  */
 import { readVisual, type Visual } from './visual';
+import { isPlayId, PLAYS, type PlayId } from './plays';
 import { svgProblems } from '@/lib/learn/reader/source';
 import { drillWords, readDrill, SECONDS_PER_PART, type Drill } from './drill';
 
@@ -124,6 +125,8 @@ type BlockBody =
     }
   /** A case to work or a thing to explain, with a full answer. */
   | { type: 'check'; question: string; answer: string }
+  /** A rule to change and watch, after a concept's worked example (plays/types.ts). */
+  | { type: 'play'; play: PlayId }
   /** An exercise answered in the page and marked at once (drill.ts). */
   | Drill;
 
@@ -500,8 +503,16 @@ export function checkDigest(input: unknown, lectures: readonly Lecture[]): Diges
           read += words(drillWords(drill));
           answering += SECONDS_PER_PART * drill.parts.length;
           blocks.push(drill);
+        } else if (type === 'play') {
+          if (!isPlayId(block.play))
+            return void problems.push(
+              `${here} names no play the app has; use one of ${Object.keys(PLAYS).join(', ')}.`,
+            );
+          if (layer && layer !== 'example')
+            problems.push(`${here} is a play in ${layer}; a play follows the worked example.`);
+          blocks.push({ type, play: block.play });
         } else {
-          problems.push(`${here} has no type (text, clip, figure, reading, check or drill).`);
+          problems.push(`${here} has no type (text, clip, figure, reading, check, drill or play).`);
         }
         if (layer && blocks.length > count) blocks[blocks.length - 1].layer = layer;
       });
