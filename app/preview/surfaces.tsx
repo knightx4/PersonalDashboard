@@ -409,6 +409,7 @@ import {
   CourseDigestBuildingPreview,
   CourseDigestLecturesPreview,
   CourseConceptLessonPreview,
+  CoursePlaysPreview,
   CourseDigestLessonBranchPreview,
   CourseDigestLessonDrillPreview,
   CourseDigestLessonPreview,
@@ -8288,6 +8289,15 @@ export const SURFACES: readonly Surface[] = [
     module: 'learn',
     width: 'page',
     render: () => <CourseConceptLessonPreview />,
+  },
+  {
+    /* The things to try that sit after a concept's worked example: sliders,
+     * switches and step-throughs on the lesson's own numbers. */
+    id: 'learn-concept-plays',
+    label: 'Courses · Things to try in a concept',
+    module: 'learn',
+    width: 'page',
+    render: () => <CoursePlaysPreview />,
   },
   {
     /* The last step of a stage: the foot offers the branches that follow. */

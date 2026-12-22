@@ -2,6 +2,8 @@
 
 import { BuildView } from '@/app/learn/courses/[id]/build-view';
 import { CourseView } from '@/app/learn/courses/[id]/course-view';
+import { PlayView } from '@/app/learn/courses/[id]/l/[key]/play-view';
+import { PLAYS, type PlayId } from '@/lib/learn/courses/plays';
 import { LessonView } from '@/app/learn/courses/[id]/l/[key]/lesson-view';
 import { CoursesView } from '@/app/learn/courses/courses-view';
 import { freshSteps } from '@/lib/learn/courses/build';
@@ -205,6 +207,17 @@ const CONCEPT_COURSE: Course = {
   lectures: [],
   progress: { clips: [], lessons: ['E.1', 'E.2'], drills: {} },
 };
+
+/** Every play a concept can carry (lib/learn/courses/plays), each as its lesson opens it. */
+export function CoursePlaysPreview() {
+  return (
+    <div className="max-w-prose space-y-6">
+      {(Object.keys(PLAYS) as PlayId[]).map((id) => (
+        <PlayView key={id} id={id} />
+      ))}
+    </div>
+  );
+}
 
 export function CourseConceptLessonPreview() {
   return <LessonView {...stepProps(CONCEPT_COURSE, 'E.3')} />;

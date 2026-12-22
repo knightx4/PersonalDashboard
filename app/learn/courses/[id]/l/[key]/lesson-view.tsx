@@ -19,6 +19,7 @@ import {
   type Stage,
   type Step,
 } from '@/lib/learn/courses/digest';
+import { isPlayId } from '@/lib/learn/courses/plays';
 import { drillKey, type Drill } from '@/lib/learn/courses/drill';
 import { shortName, type Placed } from '@/lib/learn/courses/plan';
 import type { Course } from '@/lib/learn/courses/store';
@@ -28,6 +29,8 @@ import { momentHref } from '../../course-view';
 import { conceptSegments } from '@/lib/learn/courses/speech';
 import { ListenBar, ListenSection } from '../../listen-bar';
 import { ConceptVisual } from './concept-visual';
+
+import { PlayView } from './play-view';
 import { DrillPlay, type DrillText } from './drill-play';
 import { StepFoot, type Onward } from './step-foot';
 import { WhereMap } from './where-map';
@@ -226,6 +229,7 @@ function layerMeta(blocks: Block[]): string {
     .filter(Boolean).length;
   const parts = [`${Math.max(1, Math.round(words / 230))} min`];
   if (blocks.some((block) => block.type === 'figure')) parts.push('a drawing');
+  if (blocks.some((block) => block.type === 'play')) parts.push('something to try');
   if (blocks.some((block) => block.type === 'check' || block.type === 'drill'))
     parts.push('a question');
   return parts.join(' · ');
@@ -288,6 +292,9 @@ function BlockView({
   }
 
   if (block.type === 'figure') return <ReaderFigure figure={block} />;
+
+  // A play taken out of the app leaves the lesson whole, so its place is simply passed over.
+  if (block.type === 'play') return isPlayId(block.play) ? <PlayView id={block.play} /> : null;
 
   if (block.type === 'reading') {
     return (

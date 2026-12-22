@@ -374,6 +374,32 @@ The owner chose these from a longer list of learning-science ideas (the doc
 applies" questions and find-the-error reviews are the next layer, after the
 reading-only pass has been tried.
 
+### Things to try
+
+A concept can carry a `play` after its worked example: the example's own
+numbers under sliders, switches or a run of steps, with a drawing and a
+sentence that change as they move (asked for on 22 December 2026, after a
+sample on basis). It asks nothing and marks nothing. The owner did not want
+a check after every concept, and often only listens, so Listen passes over a
+play and the lesson is complete without it. A concept gets one only where
+changing a number shows something the words cannot, about one or two a topic:
+a limit that starts to bite, a test that flips, a tax that appears twice.
+
+A play holds a calculation, so it is written in code
+(`lib/learn/courses/plays/`) and the course names it:
+`{ "type": "play", "layer": "example", "play": "limit-382" }`. `types.ts`
+there gives the parts one is made of: the controls (slider, switch, choice,
+steps), the drawings (columns, bar, run, line, rows) and what each colour
+means. Its first setting is the lesson's worked example, and
+`plays.test.ts` checks the figures against it and draws every play at the
+ends of every control. What a play leaves out is written under it.
+`checkDigest` refuses a play the app does not have, or one outside the
+worked example.
+
+A new play goes live in two steps, the code first and then the migration
+that puts it in the course, because the page draws the stored course and an
+older deploy does not know the block.
+
 ## Lesson shape
 
 A lesson is one concept cluster, rendered in this order:
