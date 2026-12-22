@@ -374,6 +374,26 @@ The owner chose these from a longer list of learning-science ideas (the doc
 applies" questions and find-the-error reviews are the next layer, after the
 reading-only pass has been tried.
 
+### A video at the top
+
+A concept can carry a `video`: a narrated explainer of three to five
+minutes, made for the app, that plays under the concept's picture and above
+its words (asked for on 22 December 2026). The owner learns by ear while
+doing other things, so a video is written to be followed with the screen
+off: it defines every term before using it, proves each number with a sale
+or a sum it says out loud, and carries no quiz. The voice is the same
+Kokoro Heart voice as the recordings, and the narrator has no name.
+
+The files sit in `public/learn-video` as `<file>.mp4`, `<file>.vtt`
+(captions) and `<file>.jpg` (the still shown before play), and
+`lib/learn/courses/video.ts` lists them. The step names one:
+`{ "file": "ccorp-asset-or-stock", "title": "Asset sale or stock sale",
+"minutes": 3 }`. The player loads nothing until it is pressed, so a page
+that is only read downloads no video. `checkDigest` refuses a file the list
+lacks, and a test checks that every listed file has its three parts. The
+five C Corporations videos are migration learn 0211; the scripts and the
+renderer that made them are in the project files, `concept-video/`.
+
 ### Things to try
 
 A concept can carry a `play` after its worked example: the example's own

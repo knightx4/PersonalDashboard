@@ -28,6 +28,7 @@ import { CourseMarkdown } from '../../course-markdown';
 import { momentHref } from '../../course-view';
 import { conceptSegments } from '@/lib/learn/courses/speech';
 import { ListenBar, ListenSection } from '../../listen-bar';
+import { ConceptVideo } from './concept-video';
 import { ConceptVisual } from './concept-visual';
 
 import { PlayView } from './play-view';
@@ -126,6 +127,8 @@ export function LessonView({
           </div>
 
           {step.visual && <ConceptVisual visual={step.visual} title={step.title} />}
+
+          {step.video && <ConceptVideo video={step.video} />}
 
           {map && (
             <div className="lg:hidden">

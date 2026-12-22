@@ -624,6 +624,25 @@ describe('concept courses', () => {
     expect(problems).toMatch(/puts A.1 at nowhere/);
   });
 
+  it('keeps a video at the top of a concept and refuses one the app lacks', () => {
+    const stage = (video: unknown) => ({
+      key: 'A',
+      short: 'Start',
+      title: 'Start',
+      about: 'The start.',
+      after: [],
+      steps: [{ ...concept('One', [gist]), video }],
+    });
+    const kept = checkDigest(
+      course([stage({ file: 'ccorp-asset-or-stock', title: 'Asset sale or stock sale', minutes: 3 })]),
+      [],
+    );
+    expect(kept.ok).toBe(true);
+    if (kept.ok) expect(kept.digest.plan.stages[0].steps[0].video?.file).toBe('ccorp-asset-or-stock');
+    const refused = checkDigest(course([stage({ file: 'made-up', title: 'X', minutes: 3 })]), []);
+    expect(refused.ok).toBe(false);
+    if (!refused.ok) expect(refused.problems.join('\n')).toMatch(/names made-up/);
+  });
   it('refuses layers in a course cut from lectures', () => {
     const stage = {
       key: 'A',
