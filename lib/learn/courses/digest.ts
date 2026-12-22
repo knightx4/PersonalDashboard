@@ -16,6 +16,7 @@
  * from the lecture's stored video id (rule D2), and a token naming a lecture
  * the course lacks, or a time past its end, fails the check.
  */
+import { readVideo, type Video } from './video';
 import { readVisual, type Visual } from './visual';
 import { isPlayId, PLAYS, type PlayId } from './plays';
 import { svgProblems } from '@/lib/learn/reader/source';
@@ -144,6 +145,8 @@ export type Step = {
   blocks: Block[];
   /** Concept courses only, and optional: the picture at the top of the concept's page. */
   visual?: Visual;
+  /** Concept courses only, and optional: a narrated video at the top of the concept (video.ts). */
+  video?: Video;
 };
 
 /**
@@ -540,6 +543,13 @@ export function checkDigest(input: unknown, lectures: readonly Lecture[]): Diges
         problems.push(...read.problems);
         visual = read.visual;
       }
+      let video: Video | null = null;
+      if (item.video !== undefined && item.video !== null) {
+        if (!concepts) problems.push(`${spot} has a video, which only a concept course carries.`);
+        const read = readVideo(item.video, spot);
+        problems.push(...read.problems);
+        video = read.video;
+      }
       steps.push({
         key: `${key}.${at + 1}`,
         title: prose(item.title, `${spot} title`),
@@ -547,6 +557,7 @@ export function checkDigest(input: unknown, lectures: readonly Lecture[]): Diges
         minutes,
         blocks,
         ...(visual ? { visual } : {}),
+        ...(video ? { video } : {}),
       });
     });
     if (steps.length === 0) problems.push(`${where} has no steps.`);

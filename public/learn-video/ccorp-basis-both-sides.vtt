@@ -1,0 +1,103 @@
+WEBVTT
+
+00:00:00.600 --> 00:00:06.380
+Quick question. What does the tax code have in common with your nosiest aunt? It never forgets anything.
+
+00:00:06.700 --> 00:00:13.612
+Today: what happens to basis when a company is formed. By the end, you'll see how one gain can end up taxed twice.
+
+00:00:14.733 --> 00:00:21.048
+First, one word. Basis. Basis is your tax cost in something. Usually, it's what you paid for it.
+
+00:00:21.367 --> 00:00:25.570
+Say you buy a laptop for $1.000. Your basis is $1.000.
+
+00:00:25.890 --> 00:00:35.661
+Later, you sell it for $1.500. Your taxable gain is the price, minus your basis. $1.500, minus $1.000. $500 of gain.
+
+00:00:35.981 --> 00:00:41.016
+So here's the rule to hold on to. The lower your basis, the bigger your gain when you sell.
+
+00:00:42.136 --> 00:00:50.328
+Now, Ledgerline. On January second, 2025, the founders' LLC moves its business into a brand new corporation.
+
+00:00:50.648 --> 00:00:55.043
+It puts in $100.000 of cash. Basis, $100.000.
+
+00:00:55.362 --> 00:01:03.490
+The software code. The founders wrote it themselves, so they paid nothing for it. Basis, zero. But it's worth $1.6 million.
+
+00:01:03.811 --> 00:01:07.245
+And laptops and servers, with a basis of $30.000.
+
+00:01:07.564 --> 00:01:15.799
+Ledgerline also takes over the LLC's $60.000 bank loan. In return, the LLC gets all of Ledgerline's stock.
+
+00:01:16.120 --> 00:01:29.453
+Normally, trading property for stock counts as selling it. The LLC's property has a basis of $130.000, and it's worth $1.72 million. That's about $1.6 million of gain.
+
+00:01:29.772 --> 00:01:46.882
+But section 351 says: if the people putting property in own at least 80% of the company right afterwards, there's no tax now. The LLC owns 100%. So, no tax. The thinking is, nobody cashed out. They own the same business, just in a new wrapper.
+
+00:01:48.003 --> 00:01:51.310
+Here's the catch. No tax now doesn't mean no tax ever.
+
+00:01:51.629 --> 00:02:01.570
+The law keeps the gain alive by carrying the old basis forward. And it carries it into two places. The stock the LLC got. And the assets Ledgerline got.
+
+00:02:01.891 --> 00:02:03.490
+Let's take them one at a time.
+
+00:02:04.611 --> 00:02:13.592
+Place one: the stock. Section 358. The stock's basis starts with the basis of everything the LLC put in. $130.000.
+
+00:02:13.912 --> 00:02:25.496
+Then one adjustment. Ledgerline took over a $60.000 loan. Getting rid of a debt is like getting cash back, so it comes off. $130.000, minus $60.000, leaves $70.000.
+
+00:02:25.816 --> 00:02:31.341
+So the stock has a basis of $70.000, and it's worth $1.66 million.
+
+00:02:31.661 --> 00:02:38.146
+The LLC then hands the shares to the two founders, half each. $35.000 of basis each. Tiny.
+
+00:02:38.467 --> 00:02:54.766
+Now test it. If the founders sold all their shares for $1.66 million, their gain would be $1.66 million, minus $70.000. $1.59 million. That's the gain that wasn't taxed at formation. It was waiting in the stock.
+
+00:02:55.884 --> 00:03:04.120
+Place two: the company's assets. Section 362. Ledgerline simply takes over the LLC's old basis in each asset.
+
+00:03:04.439 --> 00:03:08.429
+Cash, $100.000. Laptops and servers, $30.000.
+
+00:03:08.748 --> 00:03:13.805
+And the code. Zero. Ledgerline's most valuable asset has no basis at all.
+
+00:03:14.125 --> 00:03:28.525
+Test it again. If Ledgerline sold the code for $1.6 million, its gain would be $1.6 million, minus zero. The whole thing. And with zero basis, there's nothing to deduct over the years either. No amortization.
+
+00:03:29.645 --> 00:03:31.373
+Now put the two side by side.
+
+00:03:31.693 --> 00:03:38.626
+The gain is sitting in the founders' stock. And the same gain is sitting in Ledgerline's code. One gain, counted twice.
+
+00:03:38.947 --> 00:03:45.539
+If Ledgerline sells the code, Ledgerline pays tax. If the founders then sell their shares, they pay tax too.
+
+00:03:45.859 --> 00:03:51.896
+That's the famous double tax on C corporations, and it's set up on day one, by these two basis numbers.
+
+00:03:53.015 --> 00:04:10.274
+One footnote. Gains get copied like this, but losses don't. If the property going in is worth less than its basis overall, the law trims a basis down, so a loss can only be claimed once. Ledgerline's property is worth far more than its basis, so that rule doesn't apply here.
+
+00:04:10.594 --> 00:04:13.774
+And if a founder asks what this means for them, here's your line.
+
+00:04:14.092 --> 00:04:24.973
+Your shares have a basis of $35.000 each, so almost everything you get for them in a sale is gain. Keep the formation papers. They prove that $35.000.
+
+00:04:26.093 --> 00:04:44.056
+Quick recap. Section 351: no tax when you form a company you control. Section 358: the stock gets the old basis, minus debts taken over. Section 362: the company gets the old basis in each asset. The result: one gain, in two places.
+
+00:04:44.375 --> 00:04:47.276
+The tax code never forgets. Now, neither do you.
