@@ -6,6 +6,7 @@ import { MessageSquareText, Trash2 } from 'lucide-react';
 import Link, { linkVariants } from '@/components/ui/link';
 import { cn } from '@/lib/cn';
 import { Button } from '@/components/ui/button';
+import { SubmitButton } from '@/components/ui/submit-button';
 import { DashAction } from '@/components/ui/dash-action';
 import { Chip } from '@/components/ui/chip';
 import { Group } from '@/components/ui/disclosure';
@@ -244,9 +245,9 @@ function VoiceSection({
           )}
 
           <div className="flex items-center gap-2">
-            <Button type="submit" size="sm">
+            <SubmitButton size="sm" pendingLabel="Saving…">
               Save
-            </Button>
+            </SubmitButton>
             <Button type="button" size="sm" variant="ghost" onClick={() => setEditing(false)}>
               Cancel
             </Button>
@@ -597,9 +598,9 @@ function EvidenceSection({
           {state.message && <p className="text-ui text-ink-muted">{state.message}</p>}
 
           <div className="flex items-center gap-2">
-            <Button type="submit" size="sm">
+            <SubmitButton size="sm" pendingLabel="Adding…">
               Add to the bank
-            </Button>
+            </SubmitButton>
             <Button type="button" size="sm" variant="ghost" onClick={() => setAdding(false)}>
               Cancel
             </Button>

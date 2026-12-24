@@ -5,7 +5,7 @@ import {
   permanentlyDeleteOrder,
   restoreDeletedOrder,
 } from '@/app/shopping/orders/actions';
-import { Button } from '@/components/ui/button';
+import { SubmitButton } from '@/components/ui/submit-button';
 import { ConfirmStep } from '@/components/ui/confirm-step';
 import { formatMoney } from '@/lib/money';
 import { whenDate } from '@/lib/core/when';
@@ -65,9 +65,9 @@ export function DeletedOrdersSection({ orders }: { orders: DeletedOrderRow[] }) 
                 <div className="flex shrink-0 flex-wrap gap-2">
                   <form action={restoreDeletedOrder}>
                     <input type="hidden" name="orderId" value={order.id} />
-                    <Button type="submit" variant="secondary" size="sm">
+                    <SubmitButton variant="secondary" size="sm" pendingLabel="Restoring…">
                       Restore
-                    </Button>
+                    </SubmitButton>
                   </form>
                   {/* The one action here with no way back, so it confirms in
                       place: a second click on the same spot, never a dialog. */}

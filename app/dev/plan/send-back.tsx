@@ -57,7 +57,7 @@ export function SendScreenBack({
         placeholder="The step reopens with this on it, for the next session."
       />
       <div className="flex flex-wrap items-center gap-1">
-        <Button type="submit" size="sm" pending={pending}>
+        <Button type="submit" size="sm" pending={pending} pendingLabel="Reopening…">
           Reopen the step
         </Button>
         <Button type="button" size="sm" variant="ghost" onClick={() => setOpen(false)}>

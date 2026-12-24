@@ -119,7 +119,7 @@ export function AddReading({
               <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
                 Cancel
               </Button>
-              <Button type="submit" size="sm" pending={pending}>
+              <Button type="submit" size="sm" pending={pending} pendingLabel="Saving…">
                 Save balance
               </Button>
             </div>

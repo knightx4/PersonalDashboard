@@ -28,7 +28,7 @@ export function AskBox() {
         />
         {state.error && <FieldError id="read-what-error">{state.error}</FieldError>}
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" pending={pending}>
+          <Button type="submit" pending={pending} pendingLabel="Starting…">
             Prepare it
           </Button>
           <p className="min-w-0 flex-1 text-small text-ink-muted">

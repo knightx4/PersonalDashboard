@@ -10,7 +10,7 @@ import { CommentBody } from '@/components/dev/comment-body';
 import { AddTrigger } from '@/components/ui/add-trigger';
 import { Button } from '@/components/ui/button';
 import { IconButton } from '@/components/ui/icon-button';
-import { DashAction } from '@/components/ui/dash-action';
+import { SubmitButton, SubmitDashAction } from '@/components/ui/submit-button';
 import { DashMark } from '@/components/ui/dash-mark';
 import { Disclosure } from '@/components/ui/disclosure';
 import { ComposeBody, ComposeBox, FieldError } from '@/components/ui/field';
@@ -164,8 +164,8 @@ export function InterviewPanel({
         ) : (
           <form action={startAction} onSubmit={() => setOpen(true)} className="flex flex-wrap items-center gap-x-2">
             <input type="hidden" name="module" value={module} />
-            <DashAction
-              type="submit"
+            <SubmitDashAction
+              pendingLabel="Starting…"
               variant="ghost"
               size="sm"
               className="-ml-2.5"
@@ -173,7 +173,7 @@ export function InterviewPanel({
               what="Cost of Dash's first question"
             >
               {`Interview me about ${label}`}
-            </DashAction>
+            </SubmitDashAction>
           </form>
         )}
         <FieldError>{started.error}</FieldError>
@@ -251,9 +251,9 @@ export function InterviewPanel({
         <form action={startAction}>
           <input type="hidden" name="module" value={module} />
           <div className="flex flex-wrap items-center gap-2">
-            <DashAction type="submit" size="sm" variant="secondary" paid={START} what="Cost of Dash's next question">
+            <SubmitDashAction size="sm" variant="secondary" paid={START} what="Cost of Dash's next question" pendingLabel="Asking…">
               Ask the next question
-            </DashAction>
+            </SubmitDashAction>
           </div>
         </form>
       )}
@@ -315,8 +315,8 @@ export function InterviewPanel({
           <div className="mt-1.5 flex flex-wrap items-center gap-2">
             {hasAnswer ? (
               <>
-                <DashAction
-                  type="submit"
+                <SubmitDashAction
+                  pendingLabel="Drafting…"
                   name="intent"
                   value="draft"
                   size="sm"
@@ -325,13 +325,13 @@ export function InterviewPanel({
                   what="Cost of drafting"
                 >
                   {move === 'draft' ? 'Draft it' : 'Draft it now'}
-                </DashAction>
+                </SubmitDashAction>
                 <span className="text-small text-ink-muted">Drafting takes about a minute.</span>
               </>
             ) : (
-              <Button type="submit" formAction={stopAction} size="sm" variant="ghost">
+              <SubmitButton formAction={stopAction} size="sm" variant="ghost" pendingLabel="Stopping…">
                 Stop the interview
-              </Button>
+              </SubmitButton>
             )}
           </div>
         </form>

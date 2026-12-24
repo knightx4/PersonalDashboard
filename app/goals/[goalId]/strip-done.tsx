@@ -29,7 +29,7 @@ export function StripDone({ stepId }: { stepId: string }) {
           {state.error}
         </span>
       )}
-      <Button type="submit" size="sm" pending={closing}>
+      <Button type="submit" size="sm" pending={closing} pendingLabel="Closing…">
         Done
       </Button>
     </form>

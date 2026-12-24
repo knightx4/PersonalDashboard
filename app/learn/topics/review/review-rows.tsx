@@ -26,7 +26,7 @@ import { answerMoveReview, type AnswerState } from './actions';
 function Press({ children, label }: { children: React.ReactNode; label?: string }) {
   const { pending } = useFormStatus();
   return (
-    <Button type="submit" size="sm" variant="secondary" pending={pending} aria-label={label}>
+    <Button type="submit" size="sm" variant="secondary" pending={pending} pendingLabel="Saving…" aria-label={label}>
       {children}
     </Button>
   );

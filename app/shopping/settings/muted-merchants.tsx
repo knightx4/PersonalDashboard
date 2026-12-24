@@ -1,5 +1,5 @@
 import { restoreMerchantExclusion } from '@/app/shopping/orders/actions';
-import { Button } from '@/components/ui/button';
+import { SubmitButton } from '@/components/ui/submit-button';
 
 export type MutedMerchant = {
   id: string;
@@ -38,9 +38,9 @@ export function MutedMerchantsSection({ exclusions }: { exclusions: MutedMerchan
                 </div>
                 <form action={restoreMerchantExclusion}>
                   <input type="hidden" name="exclusionId" value={row.id} />
-                  <Button type="submit" variant="ghost" size="sm">
+                  <SubmitButton variant="ghost" size="sm" pendingLabel="Restoring…">
                     Import again
-                  </Button>
+                  </SubmitButton>
                 </form>
               </li>
             );

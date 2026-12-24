@@ -772,6 +772,38 @@ export const RULES: Rule[] = [
     },
   },
   {
+    id: 'pending-without-words',
+    law: '-',
+    says: 'a submit button that is shut while its write runs but says the same words',
+    instead:
+      'pendingLabel="Saving…" beside pending, or SubmitButton (components/ui/submit-button) inside the form',
+    /**
+     * A `<Button>` or `<DashAction>` of type submit whose opening tag passes
+     * `pending` (or disables on a pending flag) with no `pendingLabel`, and
+     * whose children neither hold a "…" string nor test a pending flag
+     * (docs/LATENCY-PENDING.md).
+     * A dimmed button tells a screen reader it is busy and tells everyone
+     * else nothing, so the words have to change.
+     */
+    only: /\.tsx$/,
+    find: (line, { before, source }) => {
+      const out: string[] = [];
+      for (const match of line.matchAll(/<(Button|DashAction)\b/g)) {
+        const element = elementAt(source, before, match.index!, match[1]!);
+        if (!element || !/\btype="submit"/.test(element.open)) continue;
+        if (/\bpendingLabel=/.test(element.open)) continue;
+        const flagged =
+          /\bpending=/.test(element.open) || /\bdisabled=\{[^}]*\b\w*(?:pending|Pending)\w*\b[^}]*\}/.test(element.open);
+        if (!flagged) continue;
+        // Children that swap to a "…" string while the flag is up already say so.
+        if (/\?[^:]*…|…['"`]\s*:/.test(element.children)) continue;
+        if (/\{[^{}?]*\b\w*(?:pending|Pending)\w*[^{}?]*\?/.test(element.children)) continue;
+        out.push(`<${match[1]} type="submit"> with no pending words`);
+      }
+      return out;
+    },
+  },
+  {
     id: 'icon-button-without-label',
     law: '-',
     says: 'a button or link whose only child is an icon, with no aria-label, title or Tooltip',

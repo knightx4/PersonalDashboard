@@ -18,7 +18,7 @@ export function DailyNoteButton() {
   return (
     <form action={action} className="flex items-center gap-2">
       <FieldError>{state.error}</FieldError>
-      <Button type="submit" variant="secondary" size="sm" pending={pending}>
+      <Button type="submit" variant="secondary" size="sm" pending={pending} pendingLabel="Opening…">
         <CalendarDays strokeWidth={1.75} aria-hidden />
         Today
       </Button>

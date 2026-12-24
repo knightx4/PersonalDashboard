@@ -9,6 +9,7 @@ import { AnswerBox, TheAnswered, TheOptions, useAnswerDraft } from '@/components
 import { FileLinks } from '@/components/files/file-links';
 import { AddTrigger } from '@/components/ui/add-trigger';
 import { Button } from '@/components/ui/button';
+import { SubmitButton } from '@/components/ui/submit-button';
 import { CloseButton } from '@/components/inbox/close-button';
 import { Card } from '@/components/ui/card';
 import { EditableProse } from '@/components/ui/editable-prose';
@@ -313,7 +314,7 @@ export function ProposalButtons({
       className={cn('flex flex-wrap items-center gap-2', heading ? 'flex-nowrap' : 'mt-1.5')}
     >
       <input type="hidden" name="id" value={node.id} />
-      <Button type="submit" size="sm" name="approve" value="1" pending={settling} disabled={declining}>
+      <Button type="submit" size="sm" name="approve" value="1" pending={settling} pendingLabel="Approving…" disabled={declining}>
         Approve{with_}
       </Button>
       <Button
@@ -676,9 +677,9 @@ export function StepFacts({
               <input type="hidden" name="linkId" value={link.linkId} />
               <span className="text-ink-muted">Also counts towards</span>
               <span className="min-w-0 truncate text-ink">{link.title}</span>
-              <Button type="submit" size="sm" variant="ghost">
+              <SubmitButton size="sm" variant="ghost" pendingLabel="Removing…">
                 Remove
-              </Button>
+              </SubmitButton>
             </form>
           ))}
           {linkable.length > 0 && (
@@ -709,9 +710,9 @@ export function StepFacts({
                   ))}
                 </ChipSelect>
               </ChipTarget>
-              <Button type="submit" size="sm" variant="ghost">
+              <SubmitButton size="sm" variant="ghost" pendingLabel="Saving…">
                 Count towards it too
-              </Button>
+              </SubmitButton>
             </form>
           )}
         </div>
@@ -815,9 +816,9 @@ function RhythmFields({
         ))}
       </ChipSelect>
       {submitLabel && (
-        <Button type="submit" size="sm" variant="ghost">
+        <SubmitButton size="sm" variant="ghost">
           {submitLabel}
-        </Button>
+        </SubmitButton>
       )}
     </span>
   );

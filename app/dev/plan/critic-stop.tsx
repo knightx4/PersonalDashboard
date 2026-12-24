@@ -126,7 +126,7 @@ export function CriticStop({ id, view }: { id: string; view: CriticStopView }) {
               placeholder="What the screen should do instead. The next session builds against it."
             />
             <div className="flex flex-wrap items-center gap-1">
-              <DashAction type="submit" size="sm" pending={redirectPending} routine="plan">
+              <DashAction type="submit" size="sm" pending={redirectPending} pendingLabel="Sending…" routine="plan">
                 Send it back
               </DashAction>
               <Button type="button" size="sm" variant="ghost" onClick={() => setRedirecting(false)}>
@@ -143,6 +143,7 @@ export function CriticStop({ id, view }: { id: string; view: CriticStopView }) {
                 type="submit"
                 size="sm"
                 pending={acceptPending}
+                pendingLabel="Accepting…"
                 disabled={view.surfaces.length === 0}
                 routine="plan"
               >

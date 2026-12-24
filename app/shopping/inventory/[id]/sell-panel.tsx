@@ -134,7 +134,7 @@ export function ItemSellPanel({
                 name="price"
                 value={formatCentsAsDollarsInput(searchState.foundCents)}
               />
-              <Button type="submit" size="sm" variant="secondary" disabled={manualPending}>
+              <Button type="submit" size="sm" variant="secondary" pending={manualPending} pendingLabel="Saving…">
                 Use this price
               </Button>
             </form>

@@ -9,6 +9,7 @@ import {
 import { groupItemsTogether } from '@/app/shopping/inventory/group-actions';
 import { setItemsReturnPlanned } from '@/app/shopping/returns/actions';
 import { Button } from '@/components/ui/button';
+import { SubmitButton } from '@/components/ui/submit-button';
 import { FieldError } from '@/components/ui/field';
 import { SelectionActionBar, useSelection } from '@/components/ui/selection';
 import { useToast } from '@/components/ui/toast';
@@ -68,33 +69,33 @@ export function InventoryBulkBar({ total }: { total: number }) {
       <form action={saleAction} className="contents">
         {hidden}
         <input type="hidden" name="for_sale" value="true" />
-        <Button type="submit" size="sm" pending={pending}>
+        <SubmitButton size="sm" disabled={pending} pendingLabel="Saving…">
           Mark for sale
-        </Button>
+        </SubmitButton>
       </form>
 
       <form action={saleAction} className="contents">
         {hidden}
         <input type="hidden" name="for_sale" value="false" />
-        <Button type="submit" size="sm" variant="secondary" pending={pending}>
+        <SubmitButton size="sm" variant="secondary" disabled={pending} pendingLabel="Saving…">
           Not for sale
-        </Button>
+        </SubmitButton>
       </form>
 
       <form action={returnAction} className="contents">
         {hidden}
         <input type="hidden" name="planned" value="true" />
-        <Button type="submit" size="sm" variant="secondary" pending={pending}>
+        <SubmitButton size="sm" variant="secondary" disabled={pending} pendingLabel="Saving…">
           Mark to return
-        </Button>
+        </SubmitButton>
       </form>
 
       <form action={returnAction} className="contents">
         {hidden}
         <input type="hidden" name="planned" value="false" />
-        <Button type="submit" size="sm" variant="secondary" pending={pending}>
+        <SubmitButton size="sm" variant="secondary" disabled={pending} pendingLabel="Saving…">
           Not returning
-        </Button>
+        </SubmitButton>
       </form>
 
       {/* Only ever a merge: two copies of one thing the derived key kept

@@ -557,6 +557,7 @@ export function OvernightControl({
                   variant={autoApprove ? 'primary' : 'secondary'}
                   aria-pressed={autoApprove}
                   pending={flipping}
+                  pendingLabel="Saving…"
                   // Bare, on a phone, as tall as the select in the same row
                   // (critic, #2457.7 round 1).
                   className={cn(bare && 'max-sm:h-(--control-h)')}

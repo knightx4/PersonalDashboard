@@ -142,7 +142,7 @@ export function EventForm({
         <FieldError>{state.error}</FieldError>
 
         <div className="flex gap-2">
-          <Button type="submit" pending={pending}>
+          <Button type="submit" pending={pending} pendingLabel="Saving…">
             Save
           </Button>
           <Link href={back} className={buttonVariants({ variant: 'ghost' })}>
@@ -173,7 +173,7 @@ function DeleteEvent({ id, view, anchor }: { id: string; view: string; anchor: s
       <input type="hidden" name="view" value={view} />
       <input type="hidden" name="date" value={anchor} />
 
-      <Button type="submit" variant="danger" size="sm" pending={pending}>
+      <Button type="submit" variant="danger" size="sm" pending={pending} pendingLabel="Deleting…">
         Delete
       </Button>
       <FieldError>{state.error}</FieldError>

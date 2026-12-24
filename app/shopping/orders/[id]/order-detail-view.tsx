@@ -3,7 +3,8 @@ import { PageHeader } from '@/components/shell/page-header';
 import { Property } from '@/components/shell/detail-layout';
 import { DetailFacts, DetailPage } from '@/components/patterns/list-detail';
 import { Banner } from '@/components/ui/banner';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
+import { SubmitButton } from '@/components/ui/submit-button';
 import { Card, cardVariants } from '@/components/ui/card';
 import { Chip } from '@/components/ui/chip';
 import { SectionLabel } from '@/components/ui/section-heading';
@@ -131,9 +132,9 @@ export function OrderDetailView({
             {order.deleted && (
               <form action={restoreDeletedOrder}>
                 <input type="hidden" name="orderId" value={order.id} />
-                <Button type="submit" size="sm">
+                <SubmitButton size="sm" pendingLabel="Restoring…">
                   Restore order
-                </Button>
+                </SubmitButton>
               </form>
             )}
             <Link

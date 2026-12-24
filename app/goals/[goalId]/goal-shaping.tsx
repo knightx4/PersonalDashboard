@@ -77,6 +77,7 @@ export function GoalShaping({
         type="submit"
         variant={approval.approve ? 'secondary' : 'primary'}
         pending={starting}
+        pendingLabel="Starting…"
         disabled={running}
       >
         {workLabel}
@@ -128,7 +129,7 @@ export function GoalShaping({
         <div className="flex flex-wrap items-center gap-2">
           <form action={approve}>
             <input type="hidden" name="goalId" value={goalId} />
-            <Button type="submit" pending={approving}>
+            <Button type="submit" pending={approving} pendingLabel="Approving…">
               {approval.approve}
             </Button>
           </form>
@@ -151,7 +152,7 @@ export function GoalShaping({
         <div className="flex flex-wrap items-center gap-2">
           <form action={approve}>
             <input type="hidden" name="goalId" value={goalId} />
-            <Button type="submit" pending={approving}>
+            <Button type="submit" pending={approving} pendingLabel="Approving…">
               {approval.approve}
             </Button>
           </form>

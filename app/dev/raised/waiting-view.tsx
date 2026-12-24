@@ -243,7 +243,7 @@ function SetupDone({ row }: { row: WaitingRow }) {
       <input type="hidden" name="id" value={row.id} />
       <input type="hidden" name="status" value="done" />
       <FieldError>{state.error}</FieldError>
-      <Button type="submit" size="sm" pending={pending}>
+      <Button type="submit" size="sm" pending={pending} pendingLabel="Saving…">
         I have set this up
       </Button>
     </form>
@@ -279,7 +279,7 @@ function BlockedDone({ row }: { row: WaitingRow }) {
       <input type="hidden" name="id" value={row.id} />
       <input type="hidden" name="status" value="not_started" />
       <FieldError>{state.error}</FieldError>
-      <Button type="submit" size="sm" pending={pending}>
+      <Button type="submit" size="sm" pending={pending} pendingLabel="Saving…">
         I have done this
       </Button>
     </form>
@@ -311,7 +311,7 @@ function ApprovePlanRow({ row }: { row: WaitingRow }) {
     <form action={action} className="flex flex-wrap items-center gap-2">
       <input type="hidden" name="id" value={row.id} />
       <FieldError>{state.error}</FieldError>
-      <Button type="submit" size="sm" pending={pending}>
+      <Button type="submit" size="sm" pending={pending} pendingLabel="Approving…">
         {row.proposedBeneath > 0 ? `Approve, with ${row.proposedBeneath} beneath` : 'Approve'}
       </Button>
     </form>
@@ -349,7 +349,7 @@ export function ApproveAll({ entries }: { entries: readonly WaitingEntry[] }) {
         <input key={entry.id} type="hidden" name="id" value={entry.id} />
       ))}
       <FieldError>{state.error}</FieldError>
-      <Button type="submit" size="sm" variant="secondary" pending={pending}>
+      <Button type="submit" size="sm" variant="secondary" pending={pending} pendingLabel="Approving…">
         Approve all {proposals.length}
       </Button>
     </form>

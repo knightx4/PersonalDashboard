@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { SubmitButton } from '@/components/ui/submit-button';
 import { Disclosure } from '@/components/ui/disclosure';
 import { Note } from '@/components/ui/note';
 import type { SweepOutcome } from '@/lib/vault/map/sweep';
@@ -39,9 +39,12 @@ export function SweepAction({ sweep }: { sweep: SweepView | null }) {
   const running = sweep?.status === 'running';
   return (
     <form action={running ? stopSweep : startSweep}>
-      <Button type="submit" variant={running || sweep?.status === 'done' ? 'secondary' : 'primary'}>
+      <SubmitButton
+        variant={running || sweep?.status === 'done' ? 'secondary' : 'primary'}
+        pendingLabel={running ? 'Stopping…' : 'Starting…'}
+      >
         {running ? 'Stop' : 'Sweep'}
-      </Button>
+      </SubmitButton>
     </form>
   );
 }

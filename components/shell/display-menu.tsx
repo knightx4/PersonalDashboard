@@ -5,6 +5,7 @@ import { useActionState, useId, useRef, useState } from 'react';
 import { Bookmark, Check, Pin, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { cn } from '@/lib/cn';
 import { Button, buttonVariants } from '@/components/ui/button';
+import { SubmitButton } from '@/components/ui/submit-button';
 import { IconButton } from '@/components/ui/icon-button';
 import { SectionLabel } from '@/components/ui/section-heading';
 import { Popover } from '@/components/ui/popover';
@@ -316,9 +317,9 @@ function Views({ menu }: { menu: ListDisplayMenu }) {
           aria-label="Name for this view"
           className="min-h-11 text-small sm:min-h-0"
         />
-        <Button type="submit" variant="ghost" size="xs" className="shrink-0">
+        <SubmitButton variant="ghost" size="xs" className="shrink-0" pendingLabel="Saving…">
           Save
-        </Button>
+        </SubmitButton>
       </form>
       {state.error && <p className="text-small text-danger">{state.error}</p>}
     </Section>
@@ -349,9 +350,9 @@ function ViewRow({ view, list }: { view: DisplayView; list: string }) {
           className="text-small"
           autoFocus
         />
-        <Button type="submit" variant="ghost" size="xs" className="shrink-0">
+        <SubmitButton variant="ghost" size="xs" className="shrink-0" pendingLabel="Renaming…">
           Rename
-        </Button>
+        </SubmitButton>
         {renameState.error && <span className="text-small text-danger">{renameState.error}</span>}
       </form>
     );

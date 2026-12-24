@@ -1,7 +1,8 @@
 import type { ComponentProps } from 'react';
 import { Heart } from 'lucide-react';
 import Link, { linkVariants } from '@/components/ui/link';
-import { Button, buttonVariants } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
+import { SubmitButton } from '@/components/ui/submit-button';
 import { SectionLabel } from '@/components/ui/section-heading';
 import { SettingsPage } from '@/components/patterns/settings-page';
 import { signOut } from '@/app/(auth)/actions';
@@ -163,9 +164,9 @@ function DataSection() {
           , for every workspace.
         </p>
         <form action={signOut}>
-          <Button variant="secondary" size="sm" type="submit">
+          <SubmitButton variant="secondary" size="sm" pendingLabel="Signing out…">
             Sign out
-          </Button>
+          </SubmitButton>
         </form>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">

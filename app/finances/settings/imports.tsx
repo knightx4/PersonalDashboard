@@ -515,7 +515,7 @@ function AddAccount({ today, defaultOpen }: { today: string; defaultOpen: boolea
           <Button type="button" variant="ghost" size="sm" onClick={() => setOpen(false)}>
             Cancel
           </Button>
-          <Button type="submit" size="sm" pending={pending}>
+          <Button type="submit" size="sm" pending={pending} pendingLabel="Adding…">
             Add account
           </Button>
         </div>

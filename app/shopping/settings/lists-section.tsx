@@ -8,6 +8,7 @@ import {
   type ListActionState,
 } from '@/app/shopping/settings/actions';
 import { Button } from '@/components/ui/button';
+import { SubmitButton } from '@/components/ui/submit-button';
 import { AddTrigger } from '@/components/ui/add-trigger';
 import { FieldError, InlineInput, Input } from '@/components/ui/field';
 import { Group } from '@/components/ui/disclosure';
@@ -135,9 +136,9 @@ function ListRow({ list }: { list: SettingsList }) {
       {renameState.error && <p className="text-small text-danger">{renameState.error}</p>}
       <form action={deleteItemList}>
         <input type="hidden" name="id" value={list.id} />
-        <Button type="submit" variant="ghost" size="sm">
+        <SubmitButton variant="ghost" size="sm" pendingLabel="Deleting…">
           Delete
-        </Button>
+        </SubmitButton>
       </form>
     </li>
   );

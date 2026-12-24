@@ -89,7 +89,7 @@ export function DraftConfirm({ recordId }: { recordId: string }) {
       <Chip tone="caution" size="sm">
         Draft
       </Chip>
-      <Button type="submit" variant="secondary" size="xs" pending={pending}>
+      <Button type="submit" variant="secondary" size="xs" pending={pending} pendingLabel="Confirming…">
         Confirm
       </Button>
       {state.error && <span className="text-small text-danger">{state.error}</span>}

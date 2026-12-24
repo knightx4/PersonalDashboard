@@ -9,6 +9,40 @@ flight and which ones stay as they were.
 Nothing was changed to produce it. The tables are the work a later step would
 go through.
 
+## Where this stands, December 2026
+
+The tables below are the September reading and are kept as it was. By
+December the app had grown to about 350 submit controls, and a fresh scan
+found some 165 that were shut while their write ran but kept their words.
+That pass gave them words, through two pieces:
+
+- `Button` takes `pendingLabel`. While `pending` is true the button says it
+  in place of its children, icon included. A button whose children already
+  read the flag can leave it out.
+- `SubmitButton` and `SubmitDashAction` in `components/ui/submit-button.tsx`
+  read the form's own status with `useFormStatus`, so a server component can
+  use them on a `<form action={…}>` with no hook of its own. Where a form
+  holds more than one submit button, only the one pressed changes its words,
+  known by its `formAction` or by its `name` and `value`; the rest are shut.
+
+The UI check `pending-without-words` (`npm run check:ui`) now fails a submit
+`Button` or `DashAction` that passes `pending`, or disables on a pending
+flag, with no `pendingLabel` and no `…` string or pending test in its
+children.
+
+What the pass left alone:
+
+- Icon-only buttons (`IconButton`, `RowIconButton`, the compact
+  `CloseButton`) have no words to swap. They stay shut and marked busy.
+- The toggles below marked for the optimistic tier, `read-now-button.tsx`
+  and the two inventory row toggles, along with the news mute and mark
+  unread buttons and the chat send arrows, which want the same treatment.
+- Forms that submit with `onSubmit` and `preventDefault` and write nothing
+  to the server, and the GET filter forms.
+- The eighteen local `SubmitButton`s already in `app/learn` and elsewhere.
+  They work, and moving them onto the shared one is tidying for a later
+  step.
+
 ## What was counted
 
 Every `type="submit"` control under `app/` and `components/` — 164 of them — and

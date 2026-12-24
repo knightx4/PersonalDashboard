@@ -181,7 +181,7 @@ function Decide({ row }: { row: RaisedRow }) {
           placeholder="What this came to, or why nothing was needed. It is what the raise closes on."
         />
         <div className="flex flex-wrap items-center gap-2">
-          <Button type="submit" size="sm" variant="secondary" pending={pending}>
+          <Button type="submit" size="sm" variant="secondary" pending={pending} pendingLabel="Closing…">
             Close it
           </Button>
           <Button type="button" size="sm" variant="ghost" onClick={() => setSaying('nothing')}>
@@ -214,6 +214,7 @@ function Decide({ row }: { row: RaisedRow }) {
             type="submit"
             size="sm"
             pending={pending}
+            pendingLabel="Sending…"
             paid={saying === 'more' ? 'app/dev/raised/actions.ts#decideRaise' : undefined}
             what="Cost of Dash's reply"
           >
@@ -359,14 +360,14 @@ function RaiseCard({
             {canClose && (
               <form action={closeAction}>
                 <input type="hidden" name="id" value={row.id} />
-                <Button type="submit" size="sm" variant="secondary" pending={closePending}>
+                <Button type="submit" size="sm" variant="secondary" pending={closePending} pendingLabel="Closing…">
                   Close it
                 </Button>
               </form>
             )}
             <form action={reopenAction}>
               <input type="hidden" name="id" value={row.id} />
-              <Button type="submit" size="sm" variant="ghost" pending={reopenPending}>
+              <Button type="submit" size="sm" variant="ghost" pending={reopenPending} pendingLabel="Reopening…">
                 Reopen
               </Button>
             </form>

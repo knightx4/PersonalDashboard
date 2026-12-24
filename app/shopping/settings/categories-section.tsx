@@ -8,6 +8,7 @@ import {
   type CategoryActionState,
 } from '@/app/shopping/settings/actions';
 import { Button } from '@/components/ui/button';
+import { SubmitButton } from '@/components/ui/submit-button';
 import { chipVariants } from '@/components/ui/chip';
 import { AddTrigger } from '@/components/ui/add-trigger';
 import { FieldError, InlineInput, Input } from '@/components/ui/field';
@@ -174,9 +175,9 @@ function CustomCategoryRow({ category }: { category: SettingsCategory }) {
       {renameState.error && <p className="text-small text-danger">{renameState.error}</p>}
       <form action={deleteCustomCategory}>
         <input type="hidden" name="id" value={category.id} />
-        <Button type="submit" variant="ghost" size="sm">
+        <SubmitButton variant="ghost" size="sm" pendingLabel="Deleting…">
           Delete
-        </Button>
+        </SubmitButton>
       </form>
     </li>
   );

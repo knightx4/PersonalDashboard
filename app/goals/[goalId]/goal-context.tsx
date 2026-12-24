@@ -93,7 +93,7 @@ function ContextRow({ item }: { item: ContextItem }) {
         {proposed && (
           <form action={settle} className="flex flex-wrap items-center gap-2 pt-1">
             <input type="hidden" name="id" value={item.id} />
-            <Button type="submit" name="status" value="kept" size="sm" variant="secondary" pending={settling}>
+            <Button type="submit" name="status" value="kept" size="sm" variant="secondary" pending={settling} pendingLabel="Keeping…">
               Keep
             </Button>
             <CloseButton

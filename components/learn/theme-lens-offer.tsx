@@ -1,4 +1,4 @@
-import { Button } from '@/components/ui/button';
+import { SubmitButton } from '@/components/ui/submit-button';
 import { Card } from '@/components/ui/card';
 import type { ThemeOffer } from '@/lib/learn/levels/theme-offer';
 
@@ -47,15 +47,15 @@ export function ThemeLensOffer({
       <div className="mt-3 flex flex-wrap items-center justify-end gap-2">
         <form action={decline}>
           {hidden}
-          <Button type={decline ? 'submit' : 'button'} variant="ghost">
+          <SubmitButton variant="ghost" pendingLabel="Saving…">
             No thanks
-          </Button>
+          </SubmitButton>
         </form>
         <form action={make}>
           {hidden}
-          <Button type={make ? 'submit' : 'button'} variant="secondary">
+          <SubmitButton variant="secondary" pendingLabel="Making…">
             Make the lens
-          </Button>
+          </SubmitButton>
         </form>
       </div>
     </Card>

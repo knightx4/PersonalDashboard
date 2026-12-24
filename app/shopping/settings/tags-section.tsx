@@ -1,7 +1,7 @@
 'use client';
 
 import { deleteItemTag } from '@/app/shopping/settings/actions';
-import { Button } from '@/components/ui/button';
+import { SubmitButton } from '@/components/ui/submit-button';
 
 export type SettingsTag = {
   id: string;
@@ -31,9 +31,9 @@ export function TagsSection({ tags }: { tags: SettingsTag[] }) {
               <span className="font-medium text-ink">{tag.name}</span>
               <form action={deleteItemTag}>
                 <input type="hidden" name="id" value={tag.id} />
-                <Button type="submit" size="sm" variant="ghost">
+                <SubmitButton size="sm" variant="ghost" pendingLabel="Deleting…">
                   Delete
-                </Button>
+                </SubmitButton>
               </form>
             </li>
           ))}

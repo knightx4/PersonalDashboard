@@ -26,7 +26,7 @@ export function AcknowledgeRun({
   return (
     <form action={acknowledge} className="flex flex-col items-end gap-1">
       <input type="hidden" name="runId" value={runId} />
-      <Button type="submit" size="sm" variant="secondary" pending={pending}>
+      <Button type="submit" size="sm" variant="secondary" pending={pending} pendingLabel="Saving…">
         Acknowledge
       </Button>
       {state.error && <FieldError>{state.error}</FieldError>}
