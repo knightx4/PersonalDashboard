@@ -17,16 +17,19 @@ const digests = readdirSync(FOLDER)
   .filter((file) => file.endsWith('.sql') && !REPAIRED.includes(file.slice(0, 4)))
   .flatMap((file) => {
     const sql = readFileSync(new URL(file, FOLDER), 'utf8');
-    if (!/insert into learn\.courses\b/.test(sql)) return [];
+    if (!/(insert into|update) learn\.courses\b/.test(sql)) return [];
     return [...sql.matchAll(/(\$\w+\$)(\{[\s\S]*?\})\1::jsonb/g)]
       .map((match) => JSON.parse(match[2]) as Partial<Digest>)
       .filter((value) => value.plan)
       .map((digest) => ({ file, digest: digest as Digest }));
   });
 
-describe('course digests inserted by a migration', () => {
+describe('course digests written by a migration', () => {
   it('finds the ones there are', () => {
-    expect(digests.map(({ file }) => file)).toContain('0203_tax_fundamentals_concepts.sql');
+    const files = digests.map(({ file }) => file);
+    expect(files).toContain('0203_tax_fundamentals_concepts.sql');
+    // A rewrite replaces the digest with an update, not an insert.
+    expect(files).toContain('0214_partnerships_from_zero.sql');
   });
 
   it.each(digests)('$file has a key and minutes on every step', ({ digest }) => {
