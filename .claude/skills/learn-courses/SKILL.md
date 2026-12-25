@@ -1,6 +1,6 @@
 ---
 name: learn-courses
-description: Build the course digests waiting in learn.courses, or pick up one that stopped. For each one, list every video of the lecture series (or several series), fetch every transcript, have subagents write a notes file per lecture, design the lessons across all the notes, write each stage and recheck every number in it, keeping each piece as it lands so a build can stop and resume, and work out what this person needs (one lesson plan of stages that follow what rests on what and branch where the course forks, each step holding its clips, commentary, drawings, readings and a question, then a rating per lecture, the big ideas and the lecturers' errors), check it, and save it through npm run learn:course, reporting each stage so the course's page shows where the build is. No API spend. Use when the goals routine is fired with a brief that starts "Follow .claude/skills/learn-courses/SKILL.md" and names "Course digests", or the user says "build the waiting courses" or "digest this course".
+description: Build the course digests waiting in learn.courses, or pick up one that stopped. For each one, list every video of the lecture series (or several series), fetch every transcript, have subagents write a notes file per lecture, design the lessons across all the notes, write each stage and recheck every number in it, keeping each piece as it lands so a build can stop and resume, and work out what this person needs (one lesson plan of stages that follow what rests on what and branch where the course forks, each step holding its clips, commentary, drawings, readings and a question, then a rating per lecture, the big ideas and the lecturers' errors), check it, and save it through npm run learn:course, reporting each stage so the course's page shows where the build is. No API spend. Use when the goals routine is fired with a brief that starts "Follow .claude/skills/learn-courses/SKILL.md" and names "Course digests", or the user says "build the waiting courses" or "digest this course". Read its concepts.md before writing or reworking any concept course, one written with no lecture series behind it.
 ---
 
 # Building a course digest
@@ -14,6 +14,11 @@ pieces and the page up to date.
 Read `docs/LEARN-DIGEST-SPEC.md` first, above all "The treatment rule" and
 "What building the first one taught". `lib/learn/courses/digest.ts` is the
 exact shape of what you save, and `docs/WRITING-GUIDE.md` is how it reads.
+
+**A course with no lecture series** is written concept by concept, by
+[concepts.md](concepts.md), and the loop below does not apply to it. Read
+that file for a lecture course too: "Topic one starts from zero" and "Every
+topic and lesson says why before what" hold for both.
 
 **You change rows, not code.** Do not commit or push. Do not delete anything.
 In anything the person reads, the assistant is **Dash**, never "Claude".

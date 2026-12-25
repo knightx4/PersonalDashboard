@@ -28,6 +28,12 @@ learner (who they are, what they want) and the clip budget in minutes.
   one that draws it and the method from the one that works it, and say which
   in the brief. Often the best step uses both: the picture first, then the
   worked version.
+- **Start from zero.** The first stage says what the subject's things are,
+  why anyone deals with them and which few ideas the rest leans on, for
+  someone who has never met it, before any rule or method. If no lecture does
+  that, brief the writer to teach it in text. Each stage's `about` opens on
+  the question it answers, and each brief says why the step matters before
+  what it covers ([concepts.md](concepts.md) has the reason and the pattern).
 - **One main line, few branches.** Order by what rests on what, not by
   lecture number. Branch only where material really is optional or
   independent once the main line has reached a point. Someone who takes only

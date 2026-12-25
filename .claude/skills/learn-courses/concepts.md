@@ -1,0 +1,72 @@
+# Writing a concept course
+
+A concept course is written from a map of topics and concepts, with no
+lecture series behind it (`docs/LEARN-DIGEST-SPEC.md`, "Concept courses").
+Write one when the person wants to learn a subject and has not named a
+series of videos to digest. The spec has the shape, the layers and the
+limits. This file is how to write it so that someone new to the subject can
+follow it.
+
+On 25 December 2026 the person pressed Start on a course about partnerships.
+The first lesson was a table of what each change of tax classification is
+treated as. They wrote: "it just started and I have no idea what it was
+talking about. Like it's talking about changing classification and I don't
+know why". Every rule in the lesson was right. Nothing had said what a
+partnership was.
+
+## Topic one starts from zero
+
+Write it for someone clever who has never met the subject, whatever the
+goal says about their background. Knowing accounting is no reason to know
+what an LLC is. The first topic has these lessons, in about this order:
+
+1. The plainest question the subject answers, and why anyone has to ask it.
+2. What the things in it are, and the names people confuse.
+3. One ordinary case from start to finish, in round numbers.
+4. The two or three ideas every later topic leans on, one lesson each. Prove
+   each with a small sum, such as a sale that would otherwise be taxed twice.
+5. The course as a list of questions: each later topic, and the question it
+   answers in the running case. The words that keep coming back go here too.
+
+It carries no warm-up: a question about things nobody has explained yet is a
+bad first screen. Exceptions, form numbers and exam points belong in `fine`.
+
+## Every topic and lesson says why before what
+
+- A topic's `about` opens on the question it answers for someone real.
+- A gist opens on a situation or a problem ("Dev's servers come with a loan
+  that Harbor agrees to pay off"), then what happens and what it is called.
+  It never opens on the rule. A reader who stops after the gist should be
+  able to say why the lesson exists.
+- Explain a term in the sentence where it is first used, and put the name
+  after the idea. Bold it there. If a term cannot be avoided before its own
+  lesson, give it a plain half-sentence and name the topic that covers it.
+- Where the rules are dense, `how` opens with a block titled "The idea
+  first": the plain version, with a comparison or a small sum, and why the
+  rule has to exist. A block titled "The rules" follows with the detail.
+- Titles name the idea in plain words. A code section goes in brackets, if
+  it is there at all.
+- Point at another topic or lesson by its name, never a letter or number.
+- An item that only makes sense later goes later, even where a textbook
+  lists it first.
+
+## The cold read
+
+Before a course is saved, read the first topic and then every gist in order,
+as someone who knows nothing but what the page has said so far. List each
+term used before it is explained, and each lesson whose first two sentences
+do not say why it is there. Fix them all and read again. Where you may send
+a subagent, give this job to one that has only the course's text, since the
+writer already knows what everything means.
+
+Then check the numbers: the worked examples agree with each other and with
+the running case, and every sum adds up.
+
+## Changing a course that is already there
+
+- Update the row with a migration, against `core.dev_owner_id()`, holding
+  the digest `checkDigest` returns, so every step has its key and minutes.
+- When lessons move, their keys change. Carry the finished lessons in
+  `progress` to the new keys (learn 0214 does this).
+- Text that changes loses its recording. Record it again with
+  `scripts/learn-audio.ts` and `scripts/learn-audio.py`.
