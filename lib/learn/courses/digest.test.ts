@@ -7,6 +7,7 @@ import {
   gistOf,
   GIST_MAX_WORDS,
   layered,
+  layerLabels,
   linkMoments,
   momentsIn,
   postedLabel,
@@ -634,15 +635,44 @@ describe('concept courses', () => {
       steps: [{ ...concept('One', [gist]), video }],
     });
     const kept = checkDigest(
-      course([stage({ file: 'ccorp-asset-or-stock', title: 'Asset sale or stock sale', minutes: 3 })]),
+      course([
+        stage({ file: 'ccorp-asset-or-stock', title: 'Asset sale or stock sale', minutes: 3 }),
+      ]),
       [],
     );
     expect(kept.ok).toBe(true);
-    if (kept.ok) expect(kept.digest.plan.stages[0].steps[0].video?.file).toBe('ccorp-asset-or-stock');
+    if (kept.ok)
+      expect(kept.digest.plan.stages[0].steps[0].video?.file).toBe('ccorp-asset-or-stock');
     const refused = checkDigest(course([stage({ file: 'made-up', title: 'X', minutes: 3 })]), []);
     expect(refused.ok).toBe(false);
     if (!refused.ok) expect(refused.problems.join('\n')).toMatch(/names made-up/);
   });
+  it('keeps the names a course gives its layers, and refuses one it cannot use', () => {
+    const stage = {
+      key: 'A',
+      short: 'Start',
+      title: 'Start',
+      about: 'The start.',
+      after: [],
+      steps: [concept('One', [gist])],
+    };
+    const kept = checkDigest({ ...course([stage]), labels: { founder: 'In conversation' } }, []);
+    expect(kept.ok).toBe(true);
+    if (!kept.ok) return;
+    expect(layerLabels(kept.digest).founder).toBe('In conversation');
+    expect(layerLabels(kept.digest).gist).toBe('The gist');
+
+    const wrong = checkDigest(
+      { ...course([stage]), labels: { how: 'The gist', middle: 'Middle' } },
+      [],
+    );
+    expect(wrong.ok).toBe(false);
+    if (wrong.ok) return;
+    const problems = wrong.problems.join('\n');
+    expect(problems).toMatch(/share a name/);
+    expect(problems).toMatch(/names a layer middle/);
+  });
+
   it('refuses layers in a course cut from lectures', () => {
     const stage = {
       key: 'A',

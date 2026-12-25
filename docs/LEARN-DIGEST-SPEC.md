@@ -282,6 +282,11 @@ drawn by the same code, with these differences:
   folds every other layer behind a press, with its reading time on the
   closed line. `checkDigest` refuses a concept with no gist, a gist over the
   limit, a layer above a shallower one, and a layer in a lecture course.
+- **Its own layer names.** A course may name its layers in `labels`, where
+  the usual names do not fit the subject. Economic Theory (learn 0213) keeps
+  the same layers and calls them "What they argued", "An example", "In
+  conversation" and "What critics say, and what to read" (25 December 2026).
+  No two layers may share a name, since the player finds a layer by it.
 - **It starts from zero.** The first topic says what the subject's things
   are, why anyone deals with them and which few ideas the rest leans on, and
   its last concept lists the later topics by the question each answers. A

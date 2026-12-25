@@ -10,11 +10,12 @@ import { sectionSubject } from '@/lib/core/section-path';
 import {
   clock,
   isConceptCourse,
-  LAYER_LABEL,
   layered,
+  layerLabels,
   linkMoments,
   postedLabel,
   type Block,
+  type Layer,
   type Lecture,
   type Stage,
   type Step,
@@ -66,10 +67,10 @@ export function LessonView({
   const firstClip = step.blocks.findIndex((block) => block.type === 'clip');
   const minutes = (item: Stage) => item.steps.reduce((sum, each) => sum + each.minutes, 0);
   const map = unit === 'Concept' ? (course.digest?.map ?? null) : null;
+  const labels = layerLabels(course.digest);
   // What the player plays, a part per layer, so each layer's own button can play its part alone.
-  const spoken = unit === 'Concept' ? conceptSegments(step, LAYER_LABEL) : [];
-  const partOf = (layer: keyof typeof LAYER_LABEL) =>
-    spoken.findIndex((segment) => segment.label === LAYER_LABEL[layer]);
+  const spoken = unit === 'Concept' ? conceptSegments(step, labels) : [];
+  const partOf = (layer: Layer) => spoken.findIndex((segment) => segment.label === labels[layer]);
 
   const onward: { kind: 'step' | 'stages'; to: Onward[] } = next.step
     ? {
@@ -172,8 +173,8 @@ export function LessonView({
               return (
                 <div key={step.blocks.indexOf(group.blocks[0])} className="space-y-2">
                   <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-ui font-medium text-ink">{LAYER_LABEL.gist}</h2>
-                    {part >= 0 && <ListenSection segment={part} label={LAYER_LABEL.gist} />}
+                    <h2 className="text-ui font-medium text-ink">{labels.gist}</h2>
+                    {part >= 0 && <ListenSection segment={part} label={labels.gist} />}
                   </div>
                   <div className="space-y-5">{views}</div>
                 </div>
@@ -182,11 +183,11 @@ export function LessonView({
             return (
               <Disclosure
                 key={step.blocks.indexOf(group.blocks[0])}
-                title={LAYER_LABEL[group.layer]}
+                title={labels[group.layer]}
                 meta={
                   <span className="flex items-center gap-2">
                     {layerMeta(group.blocks)}
-                    {part >= 0 && <ListenSection segment={part} label={LAYER_LABEL[group.layer]} />}
+                    {part >= 0 && <ListenSection segment={part} label={labels[group.layer]} />}
                   </span>
                 }
                 defaultOpen

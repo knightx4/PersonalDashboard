@@ -1,6 +1,6 @@
 import Link from '@/components/ui/link';
 import { Card } from '@/components/ui/card';
-import { gistOf, LAYER_LABEL, type Plan } from '@/lib/learn/courses/digest';
+import { gistOf, layerLabels, type Plan } from '@/lib/learn/courses/digest';
 import type { Course } from '@/lib/learn/courses/store';
 import { cn } from '@/lib/cn';
 import { CourseMarkdown } from './course-markdown';
@@ -41,7 +41,7 @@ export function GlanceTab({
       )}
       <ListenBar
         segments={courseSegments(plan)}
-        full={courseSegments(plan, 'full', LAYER_LABEL)}
+        full={courseSegments(plan, 'full', layerLabels(course.digest))}
         title="Listen"
         course={course.title}
       />
