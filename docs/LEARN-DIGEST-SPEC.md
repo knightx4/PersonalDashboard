@@ -295,7 +295,8 @@ drawn by the same code, with these differences:
   opens with a block titled "The idea first", in plain words, before "The
   rules". On 25 December 2026 the owner opened the Partnerships course on a
   lesson about changing classification and had "no idea what it was talking
-  about"; learn 0214 rewrote it this way.
+  about"; learn 0214 rewrote it this way. How to write one is in
+  `.claude/skills/learn-courses/concepts.md`.
 - **The overview pass.** The course opens on an At a glance tab: every
   topic's `about` and every concept's gist, top to bottom. Tax
   Fundamentals reads in about ten minutes that way.

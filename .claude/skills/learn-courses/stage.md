@@ -68,7 +68,8 @@ unless the idea needs another:
    the step teaches and why it matters, tied to what the learner already has
    from earlier steps (by title, never by a key or number). Then teach: state
    the rules and ideas directly, as a tutor would say them, so the learner
-   understands the idea before the clip shows it. End with a short paragraph
+   understands the idea before the clip shows it. Explain a term in the
+   sentence where it is first used; assume only what earlier steps taught. End with a short paragraph
    on the video: who is speaking and what the clips show. Where a clip leaves
    out a stretch worth seeing, teach its content here and offer the moment
    token as an optional place to watch it.
