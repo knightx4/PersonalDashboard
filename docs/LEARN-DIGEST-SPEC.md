@@ -287,9 +287,15 @@ drawn by the same code, with these differences:
   the same layers and calls them "What they argued", "An example", "In
   conversation" and "What critics say, and what to read" (25 December 2026).
   No two layers may share a name, since the player finds a layer by it.
-- **The question first.** Each gist in Economic Theory opens on the everyday
-  question its concept answers, after the owner said of another course that it
-  had just started and they had no idea what it was talking about.
+- **It starts from zero.** The first topic says what the subject's things
+  are, why anyone deals with them and which few ideas the rest leans on, and
+  its last concept lists the later topics by the question each answers. A
+  gist opens on the situation or the problem, never on the rule, and a term
+  is explained where it is first used. Where the rules are dense, `how`
+  opens with a block titled "The idea first", in plain words, before "The
+  rules". On 25 December 2026 the owner opened the Partnerships course on a
+  lesson about changing classification and had "no idea what it was talking
+  about"; learn 0214 rewrote it this way.
 - **The overview pass.** The course opens on an At a glance tab: every
   topic's `about` and every concept's gist, top to bottom. Tax
   Fundamentals reads in about ten minutes that way.
