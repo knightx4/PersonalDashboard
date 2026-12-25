@@ -30,7 +30,8 @@ VOICE = 'af_heart'
 
 
 def aloud(text: str) -> str:
-    text = re.sub(r'\$(\d[\d,]*(?:\.\d+)?)', r'\1 dollars', text)
+    text = re.sub(r'\$(\d[\d,]*(?:\.\d+)?)( (?:thousand|million|billion|trillion))?\b', r'\1\2 dollars', text)
+    text = re.sub(r'(?<![\d.,])1 dollars', '1 dollar', text)
     text = re.sub(r'(\d)%', r'\1 percent', text)
     text = re.sub(r'section (\d+[A-Z]?)\((\w+)\)', r'section \1 \2', text)
     text = text.replace('MACRS', 'Makers').replace('—', ', ').replace('–', ' to ')
