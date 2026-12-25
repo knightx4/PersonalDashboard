@@ -88,6 +88,15 @@ export const LAYER_LABEL: Record<Layer, string> = {
   extra: 'Extras',
 };
 
+/**
+ * What a course calls its layers: the usual names, with the ones the course
+ * gave itself (`labels`) in their place. A course on economic thinkers calls
+ * `founder` "In conversation", where a tax course says it to a founder.
+ */
+export function layerLabels(digest: Pick<Digest, 'labels'> | null | undefined) {
+  return { ...LAYER_LABEL, ...digest?.labels } satisfies Record<Layer, string>;
+}
+
 /** A gist is the overview pass: a few sentences, never a lesson. */
 export const GIST_MAX_WORDS = 110;
 
@@ -201,6 +210,8 @@ export type Digest = {
    * cut from lectures.
    */
   format?: 'concepts';
+  /** Concept courses only, and optional: this course's own names for its layers. */
+  labels?: Partial<Record<Layer, string>>;
   /**
    * The text is written with formulas, `$x$` in a line and `$$…$$` on a line
    * of their own, and the pages set them as maths. Left off, a dollar sign is
@@ -705,8 +716,23 @@ export function checkDigest(input: unknown, lectures: readonly Lecture[]): Diges
     map = { title: prose(raw.title, 'Map title'), places, concepts: tagged };
   }
 
+  const labels: Partial<Record<Layer, string>> = {};
+  if (input.labels !== undefined && input.labels !== null) {
+    if (!concepts) problems.push('The course names its layers, which only a concept course does.');
+    if (!isObject(input.labels)) problems.push('The layer names are not an object.');
+    for (const [name, value] of Object.entries(isObject(input.labels) ? input.labels : {})) {
+      const layer = readLayer(name);
+      if (!layer) problems.push(`The course names a layer ${name}; use ${LAYERS.join(', ')}.`);
+      else labels[layer] = prose(value, `Name of the layer ${name}`);
+    }
+    // The player finds a layer by its name, so two layers cannot share one.
+    const names = Object.values(layerLabels({ labels }));
+    if (new Set(names).size !== names.length) problems.push('Two layers share a name.');
+  }
+
   const digest: Digest = {
     ...(concepts ? { format: 'concepts' as const } : {}),
+    ...(Object.keys(labels).length > 0 ? { labels } : {}),
     ...(map ? { map } : {}),
     maths: input.maths === true,
     madeFor: prose(input.madeFor, 'madeFor'),

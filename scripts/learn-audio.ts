@@ -13,7 +13,7 @@
  */
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { LAYER_LABEL, type Digest } from '../lib/learn/courses/digest';
+import { layerLabels, type Digest } from '../lib/learn/courses/digest';
 import { audioName, conceptSegments, courseSegments } from '../lib/learn/courses/speech';
 
 const DIR = 'public/learn-audio';
@@ -24,12 +24,11 @@ const [command, file] = process.argv.slice(2);
 if (command === 'texts' && file) {
   const digest = JSON.parse(readFileSync(file, 'utf8')) as Digest;
   const plan = digest.plan;
+  const labels = layerLabels(digest);
   const segments = [
     ...courseSegments(plan, 'gists'),
-    ...courseSegments(plan, 'full', LAYER_LABEL),
-    ...plan.stages.flatMap((stage) =>
-      stage.steps.flatMap((step) => conceptSegments(step, LAYER_LABEL)),
-    ),
+    ...courseSegments(plan, 'full', labels),
+    ...plan.stages.flatMap((stage) => stage.steps.flatMap((step) => conceptSegments(step, labels))),
   ];
   const seen = new Map<string, string>();
   for (const segment of segments) seen.set(audioName(segment.text), segment.text);
