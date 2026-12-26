@@ -117,6 +117,22 @@ type BlockBody =
       /** What to listen for, in one sentence. */
       listenFor: string;
     }
+  /**
+   * Concept courses only: a whole YouTube video by someone else, an optional
+   * extra for a learner who wants to see the idea told another way. It plays
+   * from its first second, belongs to no lecture list, and is left out of the
+   * step's minutes and of Listen, so the lesson is complete without it.
+   */
+  | {
+      type: 'watch';
+      videoId: string;
+      title: string;
+      channel: string;
+      /** Its length, where it is known. */
+      minutes: number | null;
+      /** What it adds to this lesson, and any slant to know about. */
+      why: string;
+    }
   /** A drawing, in the page's own colours (svgProblems). */
   | { type: 'figure'; caption: string; svg: string }
   /**
@@ -406,6 +422,8 @@ export function checkDigest(input: unknown, lectures: readonly Lecture[]): Diges
   const stages: Stage[] = [];
   const stageKeys = new Set<string>();
   let watchSeconds = 0;
+  /** The optional videos named so far, so no two lessons show the same one. */
+  const watched = new Set<string>();
   list(planIn.stages).forEach((raw, index) => {
     const where = `Stage ${index + 1}`;
     if (!isObject(raw)) return void problems.push(`${where} is not an object.`);
@@ -480,6 +498,27 @@ export function checkDigest(input: unknown, lectures: readonly Lecture[]): Diges
             minutes: Math.max(1, Math.round((end - start) / 60)),
             listenFor: prose(block.listenFor, `${here} listenFor`),
           });
+        } else if (type === 'watch') {
+          const videoId = text(block.videoId);
+          if (!concepts)
+            problems.push(`${here} is a watch block; a course cut from lectures uses a clip.`);
+          else if (layer && layer !== 'extra')
+            problems.push(`${here} is a video in ${layer}; an optional video goes in extra.`);
+          if (!/^[A-Za-z0-9_-]{11}$/.test(videoId))
+            problems.push(`${here} has no YouTube video id.`);
+          if (watched.has(videoId)) problems.push(`${here} repeats a video another lesson shows.`);
+          watched.add(videoId);
+          blocks.push({
+            type,
+            videoId,
+            title: prose(block.title, `${here} title`),
+            channel: prose(block.channel, `${here} channel`),
+            minutes:
+              typeof block.minutes === 'number' && block.minutes > 0
+                ? Math.max(1, Math.round(block.minutes))
+                : null,
+            why: prose(block.why, `${here} why`),
+          });
         } else if (type === 'figure') {
           const svg = typeof block.svg === 'string' ? block.svg.trim() : '';
           for (const problem of svgProblems(svg)) problems.push(`${here}: ${problem}`);
@@ -529,7 +568,9 @@ export function checkDigest(input: unknown, lectures: readonly Lecture[]): Diges
             problems.push(`${here} is a play in ${layer}; a play follows the worked example.`);
           blocks.push({ type, play: block.play });
         } else {
-          problems.push(`${here} has no type (text, clip, figure, reading, check, drill or play).`);
+          problems.push(
+            `${here} has no type (text, clip, watch, figure, reading, check, drill or play).`,
+          );
         }
         if (layer && blocks.length > count) blocks[blocks.length - 1].layer = layer;
       });

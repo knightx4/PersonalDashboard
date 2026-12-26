@@ -231,7 +231,10 @@ function layerMeta(blocks: Block[]): string {
     .join(' ')
     .split(/\s+/)
     .filter(Boolean).length;
-  const parts = [`${Math.max(1, Math.round(words / 230))} min`];
+  const videos = blocks.filter((block) => block.type === 'watch').length;
+  // Videos are optional and carry their own length, so they add no reading time.
+  const parts = words === 0 && videos > 0 ? [] : [`${Math.max(1, Math.round(words / 230))} min`];
+  if (videos > 0) parts.push(videos === 1 ? 'a video' : `${videos} videos`);
   if (blocks.some((block) => block.type === 'figure')) parts.push('a drawing');
   if (blocks.some((block) => block.type === 'play')) parts.push('something to try');
   if (blocks.some((block) => block.type === 'check' || block.type === 'drill'))
@@ -291,6 +294,20 @@ function BlockView({
           end={block.end}
           deferred={deferred}
         />
+      </Card>
+    );
+  }
+
+  if (block.type === 'watch') {
+    return (
+      <Card padding="dense" className="space-y-2">
+        <p className="tabular text-small text-ink-muted [overflow-wrap:anywhere]">
+          Optional video · {block.channel}
+          {block.minutes ? ` · ${block.minutes} min` : ''}
+        </p>
+        <p className="text-ui text-ink [overflow-wrap:anywhere]">{block.why}</p>
+        {/* Loaded on a press, so a lesson that is only read asks YouTube for nothing. */}
+        <ClipPlayer videoId={block.videoId} title={block.title} deferred />
       </Card>
     );
   }

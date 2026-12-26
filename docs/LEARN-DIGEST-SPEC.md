@@ -278,11 +278,19 @@ drawn by the same code, with these differences:
   comes out of), `how` (the mechanism, and
   why the law does it), `example`, `founder` (the point said to a
   non-accountant owner), `fine` (exceptions, traps, exam angle, current
-  amounts), `extra` (a clip or reading, only if it explains exactly this
+  amounts), `extra` (a video or reading, only if it explains exactly this
   concept from its first second). The concept's page shows the gist and
   folds every other layer behind a press, with its reading time on the
   closed line. `checkDigest` refuses a concept with no gist, a gist over the
   limit, a layer above a shallower one, and a layer in a lecture course.
+- **Optional videos.** On 26 December 2026 the owner asked whether the
+  economics course had YouTube videos: "I feel like there would be some decent
+  ones no?" A `watch` block in `extra` names one whole video by someone else,
+  with its channel, its length where known, and a sentence on what it adds and
+  any slant it has. It loads on a press. Its length is left out of the
+  lesson's minutes and Listen passes over it, because the lesson has to be
+  complete without it. `checkDigest` refuses one with no video id, one in
+  another layer, and the same video in two lessons.
 - **Its own layer names.** A course may name its layers in `labels`, where
   the usual names do not fit the subject. Economic Theory (learn 0213) keeps
   the same layers and calls them "What they argued", "An example", "In

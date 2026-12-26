@@ -70,6 +70,21 @@ started its Keynes topic on why slumps last, without the 1930s.
 - An item that only makes sense later goes later, even where a textbook
   lists it first.
 
+## Optional videos
+
+Look for a good YouTube video for the lessons where one would help, and add
+it as a `watch` block in `extra`. The person asked for these on the economics
+course (26 December 2026), after turning down older courses built from clips
+cut out of the middle of talks. So:
+
+- Use a whole video that makes sense to someone who has read only this
+  lesson. Prefer short ones, from a known channel, a university, or the
+  thinker in person. Most lessons can go without.
+- Open each video's page and check the title, the channel and what it covers.
+  Never write an id from memory. Read the transcript where you can.
+- `why` says in a sentence what it adds. Where the maker has a side, say so,
+  and over a course let the sides balance.
+
 ## The cold read
 
 Before a course is saved, read the first topic and then every gist in order,

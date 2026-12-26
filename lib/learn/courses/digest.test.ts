@@ -560,6 +560,47 @@ describe('concept courses', () => {
     expect(digestTotals(checked.digest, []).glanceMinutes).toBeGreaterThan(0);
   });
 
+  const video = {
+    type: 'watch',
+    videoId: '4rUfoU04QJM',
+    title: 'Comparative Advantage',
+    channel: 'Marginal Revolution University',
+    why: 'The same sum with two people, drawn.',
+    layer: 'extra',
+  };
+  const oneTopic = (steps: unknown[]) =>
+    course([{ key: 'A', short: 'Trade', title: 'Trade', about: 'Why trade.', after: [], steps }]);
+
+  it('keeps an optional video without adding its length to the lesson', () => {
+    const checked = checkDigest(
+      oneTopic([concept('Trade', [gist, how, { ...video, minutes: 25 }])]),
+      [],
+    );
+    expect(checked.ok).toBe(true);
+    if (!checked.ok) return;
+    const [step] = checked.digest.plan.stages[0].steps;
+    expect(step.minutes).toBe(1);
+    expect(step.blocks.at(-1)).toMatchObject({ type: 'watch', minutes: 25, layer: 'extra' });
+    expect(digestTotals(checked.digest, []).watchMinutes).toBe(0);
+  });
+
+  it('refuses an optional video with no id, above the extras, or shown twice', () => {
+    const checked = checkDigest(
+      oneTopic([
+        concept('No id', [gist, { ...video, videoId: 'https://youtu.be/x' }]),
+        concept('Too high', [gist, { ...video, layer: 'how' }]),
+        concept('Again', [gist, video]),
+      ]),
+      [],
+    );
+    expect(checked.ok).toBe(false);
+    if (checked.ok) return;
+    const problems = checked.problems.join('\n');
+    expect(problems).toMatch(/step 1, block 2 has no YouTube video id/);
+    expect(problems).toMatch(/an optional video goes in extra/);
+    expect(problems).toMatch(/step 3, block 2 repeats a video/);
+  });
+
   it('refuses a concept with no gist, layers out of order, a long gist and a stray skip', () => {
     const long = {
       ...gist,
