@@ -8,7 +8,7 @@ import { LessonView } from '@/app/learn/courses/[id]/l/[key]/lesson-view';
 import { CoursesView } from '@/app/learn/courses/courses-view';
 import { freshSteps } from '@/lib/learn/courses/build';
 import { COURSE_CATALOGUE } from '@/lib/learn/courses/catalogue';
-import { checkDigest, type Digest, type Lecture } from '@/lib/learn/courses/digest';
+import { checkDigest, type Block, type Digest, type Lecture } from '@/lib/learn/courses/digest';
 import { readDrill } from '@/lib/learn/courses/drill';
 import { afterStep, findStep } from '@/lib/learn/courses/plan';
 import type { Course } from '@/lib/learn/courses/store';
@@ -219,6 +219,23 @@ export function CoursePlaysPreview() {
   );
 }
 
+/** The same lesson with the part that sets the scene, which courses written since learn 0218 carry. */
+const SCENE: Block = {
+  type: 'text',
+  title: null,
+  layer: 'context',
+  body: 'Ledgerline has just paid $300,000 for servers. For its books, that cost is spread over the years the servers will be used. Congress has often wanted businesses to buy equipment sooner, so it lets them deduct far more of the cost at the start. The last lesson showed the ordinary schedule. This one covers the two rules that let Ledgerline skip most of it.',
+};
+
 export function CourseConceptLessonPreview() {
-  return <LessonView {...stepProps(CONCEPT_COURSE, 'E.3')} />;
+  const props = stepProps(CONCEPT_COURSE, 'E.3');
+  const { step } = props.placed;
+  const gist = step.blocks.filter((block) => block.layer === 'gist');
+  const rest = step.blocks.filter((block) => block.layer !== 'gist');
+  return (
+    <LessonView
+      {...props}
+      placed={{ ...props.placed, step: { ...step, blocks: [...gist, SCENE, ...rest] } }}
+    />
+  );
 }

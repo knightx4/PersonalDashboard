@@ -31,6 +31,26 @@ what an LLC is. The first topic has these lessons, in about this order:
 It carries no warm-up: a question about things nobody has explained yet is a
 bad first screen. Exceptions, form numbers and exam points belong in `fine`.
 
+## Every topic opens by setting the scene
+
+The person asked for this on 26 December 2026, as the default for every
+course: "more context within each lesson and maybe like a whole little intro
+lesson introducing a whole segment/section too". The economics course had
+started its Keynes topic on why slumps last, without the 1930s.
+
+- **An intro lesson for each topic**, first in it and marked `intro: true`.
+  Its `context` says what was going on (in the world, or in the business) and
+  what people believed or did until then. Its `how` gives the big idea in
+  plain words, explains the few terms the topic keeps using, and lists the
+  lessons to come by the question each answers. Its example puts the running
+  case in that situation. It teaches no rule or theory of its own.
+- **A `context` layer in every other lesson**, 60 to 120 words. Say who this
+  person was or where the rule came from, what had just happened, and why
+  the question was live. Tie it to the lesson before. It adds what the rest
+  of the lesson does not say, so it never repeats the gist.
+- A lesson that is only a test needs neither.
+  `lib/learn/courses/migrated-digests.test.ts` checks both.
+
 ## Every topic and lesson says why before what
 
 - A topic's `about` opens on the question it answers for someone real.

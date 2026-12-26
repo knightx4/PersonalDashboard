@@ -76,11 +76,12 @@ export function publishedOnFrom(text: string | null | undefined): string | null 
  * layer waits behind a press. In a course built from lectures no block has a
  * layer and every block shows.
  */
-export const LAYERS = ['gist', 'how', 'example', 'founder', 'fine', 'extra'] as const;
+export const LAYERS = ['gist', 'context', 'how', 'example', 'founder', 'fine', 'extra'] as const;
 export type Layer = (typeof LAYERS)[number];
 
 export const LAYER_LABEL: Record<Layer, string> = {
   gist: 'The gist',
+  context: 'Setting the scene',
   how: 'How it works',
   example: 'Worked example',
   founder: 'Saying it to a founder',
@@ -152,6 +153,8 @@ export type Step = {
   /** Watching and reading time, worked out from the blocks. */
   minutes: number;
   blocks: Block[];
+  /** Concept courses only: this lesson opens its topic and sets the scene for the rest of it. */
+  intro?: true;
   /** Concept courses only, and optional: the picture at the top of the concept's page. */
   visual?: Visual;
   /** Concept courses only, and optional: a narrated video at the top of the concept (video.ts). */
@@ -567,6 +570,7 @@ export function checkDigest(input: unknown, lectures: readonly Lecture[]): Diges
         gain: gain || null,
         minutes,
         blocks,
+        ...(concepts && item.intro === true ? { intro: true as const } : {}),
         ...(visual ? { visual } : {}),
         ...(video ? { video } : {}),
       });

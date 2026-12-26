@@ -274,7 +274,8 @@ drawn by the same code, with these differences:
   The map is drafted first, from the goal and what the exam tests, and the
   owner can change it before any lesson is written.
 - **Layers.** Every block carries a `layer`, in this order: `gist` (two to
-  four sentences, words only, at most 110 words), `how` (the mechanism, and
+  four sentences, words only, at most 110 words), `context` (what the lesson
+  comes out of), `how` (the mechanism, and
   why the law does it), `example`, `founder` (the point said to a
   non-accountant owner), `fine` (exceptions, traps, exam angle, current
   amounts), `extra` (a clip or reading, only if it explains exactly this
@@ -297,6 +298,16 @@ drawn by the same code, with these differences:
   lesson about changing classification and had "no idea what it was talking
   about"; learn 0214 rewrote it this way. How to write one is in
   `.claude/skills/learn-courses/concepts.md`.
+- **It sets the scene.** Every topic opens on a lesson of its own, marked
+  `intro: true`, that says what was going on, what people believed or did
+  before, the topic's big idea in plain words and the question each later
+  lesson answers. Every other lesson carries a `context` layer, shown as
+  "Setting the scene" between the gist and the rest: who or what this is, why
+  the question came up, and what it follows from. On 26 December 2026 the
+  owner asked for "more context within each lesson" and "a whole little intro
+  lesson introducing a whole segment", and to "make sure that is the default
+  from now on for courses". `migrated-digests.test.ts` fails a migration from
+  learn 0218 on that leaves either out.
 - **The overview pass.** The course opens on an At a glance tab: every
   topic's `about` and every concept's gist, top to bottom. Tax
   Fundamentals reads in about ten minutes that way.
