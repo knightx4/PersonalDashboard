@@ -227,6 +227,17 @@ const SCENE: Block = {
   body: 'Ledgerline has just paid $300,000 for servers. For its books, that cost is spread over the years the servers will be used. Congress has often wanted businesses to buy equipment sooner, so it lets them deduct far more of the cost at the start. The last lesson showed the ordinary schedule. This one covers the two rules that let Ledgerline skip most of it.',
 };
 
+/** An optional video by someone else, last on the page and loaded only when pressed. */
+const WATCH: Block = {
+  type: 'watch',
+  layer: 'extra',
+  videoId: '4rUfoU04QJM',
+  title: 'Comparative Advantage',
+  channel: 'Marginal Revolution University',
+  minutes: null,
+  why: 'An economist works through trade between two people, and asks what happened to an island that was cut off from it.',
+};
+
 export function CourseConceptLessonPreview() {
   const props = stepProps(CONCEPT_COURSE, 'E.3');
   const { step } = props.placed;
@@ -235,7 +246,7 @@ export function CourseConceptLessonPreview() {
   return (
     <LessonView
       {...props}
-      placed={{ ...props.placed, step: { ...step, blocks: [...gist, SCENE, ...rest] } }}
+      placed={{ ...props.placed, step: { ...step, blocks: [...gist, SCENE, ...rest, WATCH] } }}
     />
   );
 }
