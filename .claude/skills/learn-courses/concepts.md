@@ -81,7 +81,11 @@ cut out of the middle of talks. So:
   lesson. Prefer short ones, from a known channel, a university, or the
   thinker in person. Most lessons can go without.
 - Open each video's page and check the title, the channel and what it covers.
-  Never write an id from memory. Read the transcript where you can.
+  Never write an id from memory.
+- Read the whole transcript of each one (the Transcript API connector) before
+  it goes in. On the economics course four of the first 32 picks turned out to
+  get their subject wrong, all from well-known channels. Drop those, and
+  where a good video slips on a fact, say so in `why`.
 - `why` says in a sentence what it adds. Where the maker has a side, say so,
   and over a course let the sides balance.
 
