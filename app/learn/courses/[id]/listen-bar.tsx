@@ -35,7 +35,7 @@ import {
 
 const VOICE_KEY = 'learn.listen.voice';
 const RATE_KEY = 'learn.listen.rate';
-const RATES = [1, 1.15, 1.3, 1.5] as const;
+const RATES = [1, 1.15, 1.3, 1.5, 1.75, 2] as const;
 const START_EVENT = 'learn-listen-start';
 const ONE_EVENT = 'learn-listen-one';
 /** The voice setting that means the recordings, where a segment has one. */
@@ -352,8 +352,7 @@ export function ListenBar({
     if (at !== null) play(at);
   };
 
-  const nextRate = () => {
-    const next = RATES[(RATES.indexOf(rate as (typeof RATES)[number]) + 1) % RATES.length];
+  const pickRate = (next: number) => {
     remember(RATE_KEY, String(next));
     // A recording changes speed where it is; the device's voice starts the segment again.
     if (fromFile.current && audio.current) {
@@ -424,15 +423,18 @@ export function ListenBar({
             </Button>
           </div>
         )}
-        <Button
-          variant="secondary"
-          size="sm"
-          className="tabular shrink-0 rounded-full px-2"
-          onClick={nextRate}
-          aria-label={`Speed ${rate} times; press for the next speed`}
+        <Select
+          value={rate}
+          onChange={(event) => pickRate(Number(event.target.value))}
+          className="tabular field-sizing-content min-h-11 w-auto shrink-0 px-2 sm:min-h-0"
+          aria-label="Speed"
         >
-          {rate}×
-        </Button>
+          {RATES.map((option) => (
+            <option key={option} value={option}>
+              {option}×
+            </option>
+          ))}
+        </Select>
       </div>
 
       {/* The run as one bar, a stretch per part sized by how long it takes; press one to play from there. */}
