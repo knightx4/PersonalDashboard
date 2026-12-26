@@ -322,9 +322,9 @@ concept's page reads its gist and its word layers, naming each as it
 starts, and each layer has its own Listen button that plays that layer
 alone and stops. Tables, drawings and the check questions are left out,
 since the worked numbers need a screen. The player is one card: a round
-play button, what is playing and how long the run takes, the speed, and a
-bar with a stretch per part, sized by its length, that can be pressed to
-play from there. Every layer of a concept starts open (17 December 2026);
+play button, what is playing and how long the run takes, a dropdown for the
+speed (1× to 2×), and a bar with a stretch per part, sized by its length,
+that can be pressed to play from there. Every layer of a concept starts open (17 December 2026);
 the owner found a page of folded layers hard to read.
 
 Each segment can have a recording, made ahead of time by Kokoro, a free
