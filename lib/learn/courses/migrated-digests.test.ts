@@ -24,6 +24,15 @@ const digests = readdirSync(FOLDER)
       .map((digest) => ({ file, digest: digest as Digest }));
   });
 
+/**
+ * From learn 0218 every topic of a concept course opens on a lesson that sets
+ * the scene, and every lesson says what it comes out of. The courses before it
+ * were written without either. A lesson that only asks questions needs neither.
+ */
+const setsTheScene = digests.filter(
+  ({ file, digest }) => file.slice(0, 4) >= '0218' && digest.format === 'concepts',
+);
+
 describe('course digests written by a migration', () => {
   it('finds the ones there are', () => {
     const files = digests.map(({ file }) => file);
@@ -39,5 +48,17 @@ describe('course digests written by a migration', () => {
       for (const step of stage.steps) expect(step.minutes).toBeGreaterThan(0);
       for (const key of stage.warmup?.skips ?? []) expect(keys).toContain(key);
     }
+  });
+
+  it.each(setsTheScene)('$file sets the scene for every topic and lesson', ({ digest }) => {
+    const lessons = digest.plan.stages.flatMap((stage) => stage.steps);
+    const bare = lessons.filter(
+      (step) =>
+        step.blocks.some((block) => block.layer === 'how') &&
+        !step.blocks.some((block) => block.layer === 'context'),
+    );
+    expect(bare.map((step) => step.key)).toEqual([]);
+    const cold = digest.plan.stages.filter((stage) => !stage.steps[0].intro);
+    expect(cold.map((stage) => stage.key)).toEqual([]);
   });
 });
